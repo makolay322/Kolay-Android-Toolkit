@@ -55,7 +55,7 @@ public final class Palette {
             track = 0xFF4A4038; thumb = 0xFFF3EDE7;
         } else {
             bg = 0xFFF8F4EF; surface = 0xFFFFFFFF; surface2 = 0xFFF3EDE6; ink = 0xFF28201A; muted = 0xFF5A4F46; line = 0xFFE7DED5;
-            primary = 0xFFB9532F; onPrimary = 0xFFFFFFFF; primarySoft = 0xFFF6E3DA; onPrimarySoft = 0xFF8F3B1C;
+            primary = 0xFFB04F2C; onPrimary = 0xFFFFFFFF; primarySoft = 0xFFF6E3DA; onPrimarySoft = 0xFF8F3B1C;
             track = 0xFFD9CFC5; thumb = 0xFFFFFFFF;
         }
         ripple = dark ? 0x22FFFFFF : (primary & 0x00FFFFFF) | 0x1E000000;
@@ -70,8 +70,8 @@ public final class Palette {
             heroMid = dark ? s.a1(600) : s.a1(500);
             heroB = dark ? s.a3(600) : s.a3(400);
         } else {
-            heroA = dark ? 0xFF7A3418 : 0xFFB9532F;
-            heroMid = dark ? 0xFFA84A28 : 0xFFCF6A46;
+            heroA = dark ? 0xFF7A3418 : 0xFFB04F2C;   // white text on the hero: every stop >= 4.5:1
+            heroMid = dark ? 0xFFA84A28 : 0xFFBC5A37;
             heroB = dark ? 0xFF4B2F8A : 0xFF7F55D6;
         }
         // Gradient ends are the same in both themes (white icons sit on them); only the soft tile tones change.
