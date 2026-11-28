@@ -166,7 +166,9 @@ final class Updater {
      * Hands the downloaded APK to Android. The result (and a confirmation request, if Android wants one) arrives at
      * {@link InstallResultReceiver}. On success Android replaces the app, which closes it.
      */
-    static void install(Context ctx, boolean background) throws IOException {
+    // synchronized (same lock as check): never two installs at once (button + background job), and never while check()
+    // is replacing the staged file.
+    static synchronized void install(Context ctx, boolean background) throws IOException {
         Context app = ctx.getApplicationContext();
         File apk = staged(app);
         if (!ready(app)) throw new IOException("indirilmiş güncelleme yok");
@@ -174,8 +176,10 @@ final class Updater {
         String want = prefs(app).getString("staged_sha", "");
         if (want.isEmpty() || !Verify.sha256(apk).equals(want)) { clearStaged(app); throw new IOException("indirilen dosya bozulmuş, yeniden indirilecek"); }
         PackageInstaller pi = app.getPackageManager().getPackageInstaller();
-        for (PackageInstaller.SessionInfo si : pi.getMySessions())   // leftovers that were never committed (e.g. the app was killed)
-            if (!si.isActive()) try { pi.abandonSession(si.getSessionId()); } catch (RuntimeException ignored) { }
+        // Leftovers that were never committed (e.g. the app was killed). A committed one may still be installing or awaiting
+        // the user's confirmation: it is left alone.
+        for (PackageInstaller.SessionInfo si : pi.getMySessions())
+            if (!si.isActive() && !si.isCommitted()) try { pi.abandonSession(si.getSessionId()); } catch (RuntimeException ignored) { }
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         sp.setAppPackageName(app.getPackageName());
         sp.setSize(apk.length());
