@@ -37,19 +37,22 @@ public final class Ui {
     public static final int GUTTER = 16, GAP = 10;
 
     private static Typeface soraBase;
-    /** Sora variable font at the given weight (API 29+ safe: falls back to the system face if the font fails to load). */
-    public static Typeface sora(Ctx c, int weight) {
-        try {
-            if (soraBase == null) soraBase = c.a.getResources().getFont(app.kolay.shell.R.font.sora);
-            return Typeface.create(soraBase, weight, false);
-        } catch (Throwable e) { return Typeface.create(Typeface.DEFAULT, weight, false); }
+    /** The Sora variable font (wght 100-800, default 400), or null when it fails to load. */
+    private static Typeface sora(Ctx c) {
+        try { if (soraBase == null) soraBase = c.a.getResources().getFont(app.kolay.shell.R.font.sora); }
+        catch (Throwable ignored) { }
+        return soraBase;
     }
 
     public static TextView text(Ctx c, CharSequence s, float sp, int color, int weight) {
         TextView t = new TextView(c.a);
         t.setText(s); t.setTextSize(sp); t.setTextColor(color);
         if (sp >= T_HEAD && weight >= 600) {   // headings: Sora (ui-kit --font-head), tight tracking on page titles
-            t.setTypeface(sora(c, weight));
+            // The weight goes through the wght axis: Typeface.create(…, weight) would only fake-bold the 400 instance
+            // (Android does not pick a variable font's axis from the requested weight).
+            Typeface sora = sora(c);
+            if (sora != null) { t.setTypeface(sora); t.setFontVariationSettings("'wght' " + weight); }
+            else t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
             t.setFontFeatureSettings("tnum");
             if (sp >= T_TITLE) t.setLetterSpacing(-0.015f);
         } else t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
