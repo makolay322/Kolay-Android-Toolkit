@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
         ui.onCreate(new HostImpl(), saved);
         if (this instanceof YoutubePopup || this instanceof SaveShare) return;   // the share pages does none of the app's housekeeping
         UpdateJob.schedule(this);
+        InstallResultReceiver.clearNotifications(this);
         Updater.checkAsync(this, false);
         Context app = getApplicationContext();   // the widget follows the wallpaper: repaint whenever the app opens
         new Thread(() -> { try { PrayerWidget.updateAll(app); } catch (Throwable ignored) { } }).start();
@@ -99,7 +100,7 @@ public class MainActivity extends Activity {
                 progress.accept("Önce Kolay için “Bu kaynaktan yüklemeye izin ver”i aç, sonra geri dönüp tekrar dokun.");
                 return;
             }
-            progress.accept("Kuruluyor… Uygulama birazdan kapanır; yeniden açınca yeni sürüm çalışır.");
+            progress.accept("Kuruluyor… Uygulama birazdan kapanır; çıkan “Kolay güncellendi” bildirimine dokununca yeniden açılır.");
             new Thread(() -> {
                 try { Updater.install(getApplicationContext(), false); }
                 catch (Exception e) {
@@ -108,6 +109,10 @@ public class MainActivity extends Activity {
                 }
             }, "update-install").start();
         }
+        @Override public boolean autoUpdate() { return Updater.auto(MainActivity.this); }
+        @Override public void setAutoUpdate(boolean on) { Updater.setAuto(MainActivity.this, on); }
+        @Override public boolean updateWifiOnly() { return Updater.wifiOnly(MainActivity.this); }
+        @Override public void setUpdateWifiOnly(boolean on) { Updater.setWifiOnly(MainActivity.this, on); }
         @Override public String releasesUrl() { return Config.RELEASES_PAGE; }
         @Override public double[] prayerLocation() { return Prayer.location(MainActivity.this); }
         @Override public void prayerSetLocation(double lat, double lon) { Prayer.setLocation(MainActivity.this, lat, lon); }
@@ -126,6 +131,12 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); foreground = true; ui.onResume(); }
 
     @Override protected void onPause() { foreground = false; ui.onPause(); super.onPause(); }
+
+    /** Left the app with a downloaded update: install it shortly, unless the user comes back first (see UpdateJob). */
+    @Override protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations() && Updater.auto(this) && Updater.ready(this)) UpdateJob.scheduleInstall(this, UpdateJob.INSTALL_DELAY_MS);
+    }
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);

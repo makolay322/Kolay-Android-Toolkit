@@ -75,6 +75,12 @@ public interface Host {
      * status texts on the main thread; it may first send the user to the "install unknown apps" setting.
      */
     void installUpdate(Consumer<String> progress);
+    /** "Otomatik güncelleme" (default on): download and install by itself while the app is not in use. */
+    boolean autoUpdate();
+    void setAutoUpdate(boolean on);
+    /** Automatic downloads only on Wi-Fi / unmetered networks (default on). */
+    boolean updateWifiOnly();
+    void setUpdateWifiOnly(boolean on);
     String releasesUrl();
 
     // ---- prayer times (engine, widget and alarms live in app.kolay.shell so they work while the UI is closed) ----

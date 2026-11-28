@@ -37,6 +37,10 @@ public final class ShareProvider extends ContentProvider {
     }
 
     private static final int MAX_TOKENS = 64;
+    private static final java.util.concurrent.atomic.AtomicInteger STREAMS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Samba files another app is reading through this provider right now (e.g. a video player); the self-update waits for them. */
+    public static int openStreams() { return STREAMS.get(); }
     private static final int READ_AHEAD = 2 << 20;
     private static final java.security.SecureRandom RNG = new java.security.SecureRandom();
     private static final Map<String, Remote> REMOTES = new LinkedHashMap<String, Remote>(16, 0.75f, true) {   // access order: a link still being read is not evicted first
@@ -94,7 +98,7 @@ public final class ShareProvider extends ContentProvider {
             } catch (IOException | RuntimeException e) { throw new ErrnoException("read", OsConstants.EIO); }
         }
 
-        @Override public void onRelease() { r.close(); }
+        @Override public void onRelease() { STREAMS.decrementAndGet(); r.close(); }
     }
 
     /** A link whose display name is {@code name} instead of the file's own name. */
@@ -147,9 +151,10 @@ public final class ShareProvider extends ContentProvider {
         if (rm != null) {
             SmbSource.RandomRead r;
             try { r = rm.src.openRandom(rm.path); } catch (IOException e) { throw new FileNotFoundException(); }
+            STREAMS.incrementAndGet();   // released in Proxy.onRelease
             try {
                 return getContext().getSystemService(StorageManager.class).openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, new Proxy(r, rm.size), handler());
-            } catch (IOException | RuntimeException e) { r.close(); throw new FileNotFoundException(); }
+            } catch (IOException | RuntimeException e) { STREAMS.decrementAndGet(); r.close(); throw new FileNotFoundException(); }
         }
         return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);
     }
