@@ -8,7 +8,7 @@ import android.os.Build;
 /**
  * Color tokens. Every screen reads colors from here; nothing hard-codes a hex value.
  * On Android 12+ the accent and neutral tones come from the system's wallpaper palette (the same source as the
- * launcher icon's colors), so the app follows the icon; older versions use the fixed teal set below.
+ * launcher icon's colors), so the app follows the icon; older versions use the fixed ui-kit portal set (warm neutrals + Claude orange) below.
  * {@link #tone}/{@link #softBg}/{@link #softFg} give a small fixed set of category hues (blue, violet, green, amber…) so
  * rows of icon tiles are lively but stable; the accent ({@link #primary}) stays the wallpaper color.
  */
@@ -49,14 +49,14 @@ public final class Palette {
                 line = mix(s.n2(100), s.n2(200), 0.3f); primary = s.a1(600); onPrimary = s.a1(0);
                 primarySoft = s.a1(100); onPrimarySoft = s.a1(800); track = s.n2(200); thumb = s.n1(10);
             }
-        } else if (dark) {
-            bg = 0xFF0E1417; surface = 0xFF162025; surface2 = 0xFF1E2A30; ink = 0xFFE8EFF1; muted = 0xFF8FA1A9; line = 0xFF2A383F;
-            primary = 0xFF2DD4BF; onPrimary = 0xFF042925; primarySoft = 0xFF133A37; onPrimarySoft = 0xFF7FF0E1;
-            track = 0xFF34444C; thumb = 0xFFE8EFF1;
+        } else if (dark) {   // API 29-30 fallback: ui-kit portal theme (warm dark + Claude orange)
+            bg = 0xFF191512; surface = 0xFF221D19; surface2 = 0xFF2B2520; ink = 0xFFF3EDE7; muted = 0xFFB0A498; line = 0xFF3A322B;
+            primary = 0xFFD97757; onPrimary = 0xFF1D0F08; primarySoft = 0xFF4A2A1D; onPrimarySoft = 0xFFF0B49C;
+            track = 0xFF4A4038; thumb = 0xFFF3EDE7;
         } else {
-            bg = 0xFFF4F6F7; surface = 0xFFFFFFFF; surface2 = 0xFFEAEFF1; ink = 0xFF14201F; muted = 0xFF64727C; line = 0xFFE0E6E9;
-            primary = 0xFF0F766E; onPrimary = 0xFFFFFFFF; primarySoft = 0xFFD9F0EC; onPrimarySoft = 0xFF0B5A54;
-            track = 0xFFC9D2D6; thumb = 0xFFFFFFFF;
+            bg = 0xFFF8F4EF; surface = 0xFFFFFFFF; surface2 = 0xFFF3EDE6; ink = 0xFF28201A; muted = 0xFF5A4F46; line = 0xFFE7DED5;
+            primary = 0xFFB9532F; onPrimary = 0xFFFFFFFF; primarySoft = 0xFFF6E3DA; onPrimarySoft = 0xFF8F3B1C;
+            track = 0xFFD9CFC5; thumb = 0xFFFFFFFF;
         }
         ripple = dark ? 0x22FFFFFF : (primary & 0x00FFFFFF) | 0x1E000000;
         inverse = dark ? ink : mix(ink, 0xFF000000, 0.1f);
@@ -70,9 +70,9 @@ public final class Palette {
             heroMid = dark ? s.a1(600) : s.a1(500);
             heroB = dark ? s.a3(600) : s.a3(400);
         } else {
-            heroA = dark ? 0xFF064E48 : 0xFF0F766E;
-            heroMid = dark ? 0xFF0D7A70 : 0xFF14A394;
-            heroB = dark ? 0xFF3A4A9C : 0xFF7C93F2;
+            heroA = dark ? 0xFF7A3418 : 0xFFB9532F;
+            heroMid = dark ? 0xFFA84A28 : 0xFFCF6A46;
+            heroB = dark ? 0xFF4B2F8A : 0xFF7F55D6;
         }
         // Gradient ends are the same in both themes (white icons sit on them); only the soft tile tones change.
         blue   = new Tone(dark, 0xFF5B7CFA, 0xFF7C5CF6, 0xFFE4E9FF, 0xFF3446C2, 0xFF242C52, 0xFFBAC6FF);

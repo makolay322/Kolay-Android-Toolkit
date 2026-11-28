@@ -64,7 +64,7 @@ public final class LangBar {
                 onChange.accept(combo);
             });
             Ui.press(chip);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(40), 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(48), 1);
             if (i > 0) lp.setMarginStart(c.dp(8));
             view.addView(chip, lp);
         }
