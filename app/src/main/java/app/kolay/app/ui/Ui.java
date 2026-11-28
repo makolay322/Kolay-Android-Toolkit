@@ -16,18 +16,18 @@ public final class Ui {
     // Material-style easing curves.
     public static final Interpolator EMPH = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);   // emphasized decelerate: entering
     public static final Interpolator STD = new PathInterpolator(0.2f, 0f, 0f, 1f);         // standard
-    public static final Interpolator EXIT = new PathInterpolator(0.3f, 0f, 0.8f, 0.15f);   // leaving
+    public static final Interpolator EXIT = new PathInterpolator(0.23f, 1f, 0.32f, 1f);    // leaving: ui-kit --ease-out (no ease-in anywhere)
     public static final Interpolator POP = new OvershootInterpolator(1.6f);
 
     /** Motion durations (ms): small state changes, most transitions, the largest moves. Nothing in the app runs longer. */
-    public static final int D_FAST = 150, D_MED = 200, D_SLOW = 250;
+    public static final int D_FAST = 120, D_MED = 180, D_SLOW = 240;
     /** Delay between items of a staggered entrance (ms). */
     public static final int STAGGER = 30;
 
     /** Type scale (sp): display (home greeting), page title, card title, body, secondary, caption/label. */
-    public static final float T_DISPLAY = 30, T_TITLE = 22, T_HEAD = 17, T_BODY = 15, T_SUB = 13, T_CAP = 12;
+    public static final float T_DISPLAY = 28, T_TITLE = 22, T_HEAD = 18, T_BODY = 15, T_SUB = 13, T_CAP = 12;
     /** Corner radii (dp): cards, buttons, inputs, icon tiles, chips. */
-    public static final float R_CARD = 24, R_BTN = 16, R_INPUT = 14, R_TILE = 14, R_CHIP = 12;
+    public static final float R_CARD = 20, R_BTN = 14, R_INPUT = 14, R_TILE = 14, R_CHIP = 10;
 
     public enum Style { PRIMARY, TONAL, GHOST }
 
@@ -36,10 +36,23 @@ public final class Ui {
     /** Page side gutter and gap between cards / paired buttons (dp). */
     public static final int GUTTER = 16, GAP = 10;
 
+    private static Typeface soraBase;
+    /** Sora variable font at the given weight (API 29+ safe: falls back to the system face if the font fails to load). */
+    public static Typeface sora(Ctx c, int weight) {
+        try {
+            if (soraBase == null) soraBase = c.a.getResources().getFont(app.kolay.shell.R.font.sora);
+            return Typeface.create(soraBase, weight, false);
+        } catch (Throwable e) { return Typeface.create(Typeface.DEFAULT, weight, false); }
+    }
+
     public static TextView text(Ctx c, CharSequence s, float sp, int color, int weight) {
         TextView t = new TextView(c.a);
         t.setText(s); t.setTextSize(sp); t.setTextColor(color);
-        t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        if (sp >= T_HEAD && weight >= 600) {   // headings: Sora (ui-kit --font-head), tight tracking on page titles
+            t.setTypeface(sora(c, weight));
+            t.setFontFeatureSettings("tnum");
+            if (sp >= T_TITLE) t.setLetterSpacing(-0.015f);
+        } else t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
         t.setIncludeFontPadding(false);
         return t;
     }
@@ -94,10 +107,11 @@ public final class Ui {
     /** Subtle scale-down while the finger is on the view. Does not consume the touch. */
     public static void press(View v) {
         v.setOnTouchListener((view, e) -> {
+            if (!motion()) return false;   // reduced motion: ripple/haptics only
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(100).setInterpolator(STD).start(); break;
+                case MotionEvent.ACTION_DOWN: view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(D_FAST).setInterpolator(STD).start(); break;
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(D_MED).setInterpolator(POP).start(); break;
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(D_MED).setInterpolator(STD).start(); break;
             }
             return false;
         });
@@ -157,7 +171,7 @@ public final class Ui {
         f.setContentDescription(desc); f.setClickable(true);
         f.setOnClickListener(v -> { haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); onClick.run(); });
         press(f);
-        f.setLayoutParams(new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        f.setLayoutParams(new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         return f;
     }
 
@@ -309,7 +323,7 @@ public final class Ui {
         else badge.setBackground(outlined(c, c.p.surface, c.p.line, 22));
         halo.addView(badge, new FrameLayout.LayoutParams(c.dp(64), c.dp(64), Gravity.CENTER));
         l.addView(halo, new LinearLayout.LayoutParams(c.dp(104), c.dp(104)));
-        TextView t = text(c, title, 19, c.p.ink, 700); t.setGravity(Gravity.CENTER);
+        TextView t = text(c, title, T_HEAD, c.p.ink, 700); t.setGravity(Gravity.CENTER);
         l.addView(t, lp(-2, -2, 0, c.dp(18), 0, 0));
         if (body != null && !body.isEmpty()) {
             TextView b = text(c, body, 14, c.p.muted, 400); b.setGravity(Gravity.CENTER); b.setLineSpacing(0, 1.25f);
@@ -330,7 +344,7 @@ public final class Ui {
         l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER);
         l.setPadding(c.dp(28), 0, c.dp(28), c.dp(48));
         l.addView(new Arc(c.a, c.p.primarySoft, c.p.primary, c.dp(5)), lp(c.dp(56), c.dp(56)));
-        TextView t = text(c, title, 18, c.p.ink, 600); t.setGravity(Gravity.CENTER);
+        TextView t = text(c, title, T_HEAD, c.p.ink, 600); t.setGravity(Gravity.CENTER);
         l.addView(t, lp(-2, -2, 0, c.dp(22), 0, 0));
         if (body != null) {
             TextView b = text(c, body, 14, c.p.muted, 400); b.setGravity(Gravity.CENTER);
@@ -384,7 +398,7 @@ public final class Ui {
         if (!"Kopyalandı".contentEquals(before)) btn.setTag(before);
         btn.setText("Kopyalandı");
         style(c, btn, st, Icon.Kind.CHECK);
-        btn.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).withEndAction(() -> btn.animate().scaleX(1f).scaleY(1f).setDuration(D_MED).setInterpolator(POP).start()).start();
+        btn.animate().scaleX(1.04f).scaleY(1.04f).setDuration(D_FAST).withEndAction(() -> btn.animate().scaleX(1f).scaleY(1f).setDuration(D_MED).setInterpolator(POP).start()).start();
         c.ui.postDelayed(() -> {
             if (btn.isAttachedToWindow() && "Kopyalandı".contentEquals(btn.getText())) {
                 Object t = btn.getTag();

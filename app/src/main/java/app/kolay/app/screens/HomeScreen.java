@@ -219,7 +219,7 @@ public final class HomeScreen extends Screen {
         f.setContentDescription(desc); f.setClickable(true);
         f.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); r.run(); });
         Ui.press(f);
-        f.setLayoutParams(new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        f.setLayoutParams(new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         return f;
     }
 

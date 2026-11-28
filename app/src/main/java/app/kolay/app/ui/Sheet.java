@@ -42,7 +42,7 @@ public final class Sheet {
         hl.gravity = Gravity.CENTER_HORIZONTAL; hl.bottomMargin = c.dp(14);
         body.addView(handle, hl);
         if (title != null) {
-            TextView t = Ui.text(c, title, 19, c.p.ink, 700);
+            TextView t = Ui.text(c, title, Ui.T_HEAD, c.p.ink, 700);
             t.setMaxLines(2); t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             body.addView(t, Ui.lp(-1, -2, c.dp(4), 0, 0, c.dp(12)));
         }

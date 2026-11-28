@@ -56,7 +56,7 @@ public final class WidgetStyleScreen extends Screen {
         previewBox.setBackground(Ui.outlined(c, c.host.prayerWallpaperColor(), c.p.line, Ui.R_CARD));
         page.addView(previewBox, Ui.lp(-1, c.dp(200), c.dp(Ui.GUTTER), 0, c.dp(Ui.GUTTER), 0));
         sizeBox = new FrameLayout(c.a);
-        page.addView(sizeBox, Ui.lp(-1, c.dp(44), c.dp(Ui.GUTTER), c.dp(8), c.dp(Ui.GUTTER), c.dp(4)));
+        page.addView(sizeBox, Ui.lp(-1, c.dp(48), c.dp(Ui.GUTTER), c.dp(8), c.dp(Ui.GUTTER), c.dp(4)));
 
         ScrollView sv = new ScrollView(c.a);
         sv.setVerticalScrollBarEnabled(false);
@@ -95,7 +95,7 @@ public final class WidgetStyleScreen extends Screen {
             chip.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.CLOCK_TICK); opacity = 100 - PRESETS[k]; bar.setProgress(PRESETS[k]); refresh(true); });
             Ui.press(chip);
             presets[i] = chip;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(44), 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(48), 1);
             if (i > 0) lp.setMarginStart(c.dp(6));
             chips.addView(chip, lp);
         }
