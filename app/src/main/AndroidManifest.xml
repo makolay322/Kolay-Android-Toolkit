@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Self-update "Yalnızca Wi-Fi": an automatic download starts only on an unmetered network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -112,6 +114,10 @@
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
         </service>
         <receiver android:name=".InstallResultReceiver" android:exported="false"/>
+        <!-- After a self-update: status + "Kolay güncellendi, yeniden açmak için dokun" when the user had started it. -->
+        <receiver android:name=".UpdatedReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+        </receiver>
         <!-- Prayer-time widget + reminders: they work without the UI running (receivers + alarms). -->
         <receiver android:name=".PrayerWidget" android:exported="true" android:label="Namaz vakti">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>

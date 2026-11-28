@@ -25,8 +25,10 @@ import org.json.JSONObject;
  * compiled into the app, and the archive must be this package, the announced version and signed with this app's own
  * certificate (Android re-checks the certificate itself). A hijacked repository therefore cannot ship code.
  *
- * Installing: one PackageInstaller session asking for no user action (Android 12+ lets an app update itself silently;
- * otherwise Android shows its confirmation). The background job installs silently only while the app is not on screen.
+ * Installing: one PackageInstaller session asking for no user action (Android 12+ lets an app update itself silently once
+ * it is the installer of record; otherwise Android shows its confirmation). With "Otomatik güncelleme" on (default) the
+ * background job ({@link UpdateJob}) downloads (by default on Wi-Fi only) and installs while the app is not on screen and
+ * nothing would be lost ({@code app.kolay.app.Busy}). An interrupted download resumes (HTTP Range) on the next attempt.
  */
 final class Updater {
     private Updater() {}
@@ -37,10 +39,25 @@ final class Updater {
     /** Set by the UI; called on the main thread after an update was downloaded. */
     static volatile Runnable onReady;
 
-    private static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences("updates", Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences("updates", Context.MODE_PRIVATE); }
 
     static String status(Context c) { return prefs(c).getString("status", "Henüz denetlenmedi"); }
     static void setStatus(Context c, String s) { prefs(c).edit().putString("status", s).apply(); }
+
+    /** "Otomatik güncelleme": download and install by itself. Default on. */
+    static boolean auto(Context c) { return prefs(c).getBoolean("auto", true); }
+    static void setAuto(Context c, boolean on) { prefs(c).edit().putBoolean("auto", on).apply(); UpdateJob.schedule(c); }
+    /** Automatic downloads only on an unmetered network (Wi-Fi). Default on. "Şimdi denetle" downloads anyway. */
+    static boolean wifiOnly(Context c) { return prefs(c).getBoolean("wifi_only", true); }
+    static void setWifiOnly(Context c, boolean on) { prefs(c).edit().putBoolean("wifi_only", on).apply(); UpdateJob.schedule(c); }
+
+    private static boolean mayDownload(Context c, boolean force) {
+        if (force) return true;
+        if (!auto(c)) return false;
+        if (!wifiOnly(c)) return true;
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        return cm != null && !cm.isActiveNetworkMetered();
+    }
 
     static File staged(Context c) { return new File(new File(c.getFilesDir(), "update"), "Kolay.apk"); }
     static String stagedName(Context c) { return ready(c) ? prefs(c).getString("staged_name", "") : ""; }
@@ -55,7 +72,7 @@ final class Updater {
 
     static void clearStaged(Context c) {
         Host.deleteTree(staged(c).getParentFile());
-        prefs(c).edit().remove("staged_vc").remove("staged_name").apply();
+        prefs(c).edit().remove("staged_vc").remove("staged_name").remove("staged_sha").apply();
     }
 
     /** Leftovers of the old two-APK design (downloaded modules and their bookkeeping). */
@@ -82,8 +99,9 @@ final class Updater {
         if (!force && now < p.getLong("next_check", 0)) return status(ctx);
         String result;
         try {
-            result = run(ctx);
-            p.edit().putLong("next_check", now + Config.CHECK_INTERVAL_MS).apply();
+            boolean[] waiting = {false};   // a newer version is known but was not downloaded (Wi-Fi only / automatic off)
+            result = run(ctx, mayDownload(ctx, force), waiting);
+            p.edit().putLong("next_check", now + (waiting[0] ? Config.RETRY_AFTER_FAIL_MS : Config.CHECK_INTERVAL_MS)).apply();
         } catch (Exception e) {
             result = "Denetim başarısız: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             p.edit().putLong("next_check", now + Config.RETRY_AFTER_FAIL_MS).apply();
@@ -92,7 +110,7 @@ final class Updater {
         return result;
     }
 
-    private static String run(Context ctx) throws Exception {
+    private static String run(Context ctx, boolean mayDownload, boolean[] waiting) throws Exception {
         JSONObject mf = new JSONObject(new String(fetch(Config.MANIFEST_URL, 64 << 10), StandardCharsets.UTF_8));
         long vc = mf.getLong("versionCode");
         String name = mf.optString("versionName", String.valueOf(vc));
@@ -102,11 +120,17 @@ final class Updater {
         if (size <= 0 || size > Config.MAX_APK_BYTES) throw new IOException("geçersiz boyut");
         if (vc <= installedVersion(ctx)) { clearStaged(ctx); return "Güncel (" + installedName(ctx) + ")"; }
         if (ready(ctx) && prefs(ctx).getLong("staged_vc", 0) == vc) return "Yeni sürüm hazır: " + name;
+        if (!mayDownload) {
+            waiting[0] = true;
+            return "Yeni sürüm var: " + name + (auto(ctx) ? " — Wi-Fi'a bağlanınca indirilir." : " — indirmek için “Şimdi denetle”.");
+        }
 
+        // A part left by an interrupted download of the same file is continued; anything else starts over.
+        SharedPreferences p = prefs(ctx);
         File tmp = new File(ctx.getCacheDir(), "update.download");
-        tmp.delete();
+        if (!sha.equals(p.getString("dl_sha", "")) || tmp.length() > size) { tmp.delete(); p.edit().putString("dl_sha", sha).apply(); }
+        downloadResumable(url, tmp, size);   // IOException: the part stays for the next attempt
         try {
-            download(url, tmp, size);
             if (!Verify.sha256(tmp).equals(sha)) throw new SecurityException("özet (SHA-256) uyuşmuyor");
             if (!Verify.signature(tmp, Base64.getDecoder().decode(sig), Config.UPDATE_PUBLIC_KEYS)) throw new SecurityException("imza doğrulanamadı");
             checkArchive(ctx, tmp, vc);
@@ -114,11 +138,12 @@ final class Updater {
             File dest = staged(ctx);
             dest.getParentFile().mkdirs();
             if (!tmp.renameTo(dest)) copy(tmp, dest);
-            prefs(ctx).edit().putLong("staged_vc", vc).putString("staged_name", name).apply();
+            prefs(ctx).edit().putLong("staged_vc", vc).putString("staged_name", name).putString("staged_sha", sha).apply();
             Runnable r = onReady;
             if (r != null) new Handler(Looper.getMainLooper()).post(r);
+            if (auto(ctx)) UpdateJob.scheduleInstall(ctx, UpdateJob.INSTALL_DELAY_MS);
             return "Yeni sürüm hazır: " + name;
-        } finally { tmp.delete(); }
+        } finally { tmp.delete(); p.edit().remove("dl_sha").apply(); }   // checked once: kept as the update, or dropped
     }
 
     /** The file must be this app: same package, the announced version, same signing certificate. */
@@ -145,7 +170,12 @@ final class Updater {
         Context app = ctx.getApplicationContext();
         File apk = staged(app);
         if (!ready(app)) throw new IOException("indirilmiş güncelleme yok");
+        // Integrity again right before installing: the stored copy must still be the verified file.
+        String want = prefs(app).getString("staged_sha", "");
+        if (want.isEmpty() || !Verify.sha256(apk).equals(want)) { clearStaged(app); throw new IOException("indirilen dosya bozulmuş, yeniden indirilecek"); }
         PackageInstaller pi = app.getPackageManager().getPackageInstaller();
+        for (PackageInstaller.SessionInfo si : pi.getMySessions())   // leftovers that were never committed (e.g. the app was killed)
+            if (!si.isActive()) try { pi.abandonSession(si.getSessionId()); } catch (RuntimeException ignored) { }
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         sp.setAppPackageName(app.getPackageName());
         sp.setSize(apk.length());
@@ -161,11 +191,35 @@ final class Updater {
                 .putExtra(EXTRA_BACKGROUND, background);
             // Mutable on purpose: the system fills in the status extras.
             PendingIntent pend = PendingIntent.getBroadcast(app, id, cb, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            // Read after the app was replaced (UpdatedReceiver): which version we installed and whether the user started it.
+            prefs(app).edit().putLong("installing_vc", prefs(app).getLong("staged_vc", 0)).putBoolean("installing_fg", !background).apply();
             s.commit(pend.getIntentSender());
         } catch (IOException | RuntimeException e) {
             try { pi.abandonSession(id); } catch (Exception ignored) { }
             throw e;
         }
+    }
+
+    /** The user was already asked (notification) to confirm / allow the update waiting now: the background job does not ask again. */
+    static boolean asked(Context c) { long v = prefs(c).getLong("staged_vc", 0); return v != 0 && prefs(c).getLong("asked_vc", 0) == v; }
+    static void markAsked(Context c) { prefs(c).edit().putLong("asked_vc", prefs(c).getLong("staged_vc", 0)).apply(); }
+    /** A confirmation the user answers counts as started by the user: after it the "open again" notification appears. */
+    static void markInteractive(Context c) { prefs(c).edit().putBoolean("installing_fg", true).apply(); }
+
+    /**
+     * MY_PACKAGE_REPLACED. If this replacement is the update Kolay itself installed, the status says so; if the user had
+     * started it, a notification offers to open the app again (Android 10+ does not let a background app open its screen).
+     */
+    static void afterUpdate(Context c) {
+        SharedPreferences p = prefs(c);
+        long vc = p.getLong("installing_vc", 0);
+        boolean user = p.getBoolean("installing_fg", false);
+        p.edit().remove("installing_vc").remove("installing_fg").remove("asked_vc").apply();
+        ready(c);   // drops the staged copy, now installed
+        UpdateJob.schedule(c);
+        if (vc == 0 || installedVersion(c) < vc) return;   // installed some other way (e.g. by hand)
+        setStatus(c, "Güncellendi: " + installedName(c) + (user ? "" : " (otomatik)"));
+        if (user) InstallResultReceiver.notifyUpdated(c);
     }
 
     static long installedVersion(Context ctx) {
@@ -224,6 +278,36 @@ final class Updater {
                 }
             }
             if (total != expected) throw new IOException("indirme eksik (" + total + "/" + expected + ")");
+        } finally { c.disconnect(); }
+    }
+
+    /**
+     * Like {@link #download}, but continues {@code to} when it already holds the first bytes (HTTP Range). A server that
+     * ignores the range (200) restarts the file; the SHA-256 check afterwards catches any mix-up.
+     */
+    private static void downloadResumable(String u, File to, long expected) throws IOException {
+        long have = to.isFile() ? to.length() : 0;
+        if (have == expected) return;
+        if (have > expected) { to.delete(); have = 0; }
+        HttpURLConnection c = open(u);
+        if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
+        try {
+            int code = c.getResponseCode();
+            boolean append = have > 0 && code == 206;
+            if (code != 200 && !append) throw new IOException("HTTP " + code);
+            requireTrusted(c);
+            if (append) {
+                String cr = c.getHeaderField("Content-Range");
+                if (cr == null || !cr.startsWith("bytes " + have + "-")) { to.delete(); throw new IOException("sunucu kaldığı yerden vermedi, baştan indirilecek"); }
+            }
+            long total = append ? have : 0;
+            try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(to, append)) {
+                byte[] b = new byte[65536]; int n;
+                while ((n = in.read(b)) > 0) {
+                    total += n; if (total > expected) throw new IOException("dosya beklenenden büyük"); o.write(b, 0, n);
+                }
+            }
+            if (total != expected) throw new IOException("indirme yarıda kaldı (" + (total >> 10) + "/" + (expected >> 10) + " KB), kalanı sonra indirilir");
         } finally { c.disconnect(); }
     }
 

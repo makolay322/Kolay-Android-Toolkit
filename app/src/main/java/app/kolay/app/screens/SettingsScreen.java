@@ -59,9 +59,23 @@ public final class SettingsScreen extends Screen {
         updateBox = card();
         updateState = Ui.text(c, c.host.updateStatus(), 13, p.muted, 400);
         updateState.setLineSpacing(0, 1.15f);
-        LinearLayout ur = row(Icon.Kind.REFRESH, "Otomatik güncelleme", null, null);
+        Toggle autoT = new Toggle(c.a, p.track, p.primary, p.thumb, c.host.autoUpdate());
+        Toggle wifiT = new Toggle(c.a, p.track, p.primary, p.thumb, c.host.updateWifiOnly());
+        autoT.setContentDescription("Otomatik güncelleme");
+        wifiT.setContentDescription("Yalnızca Wi-Fi'da indir");
+        LinearLayout ur = toggleRow(Icon.Kind.REFRESH, "Otomatik güncelleme", "İndirir, sen kullanmıyorken kurar", autoT);
+        LinearLayout wr = toggleRow(Icon.Kind.DOWNLOAD, "Yalnızca Wi-Fi'da indir", "Mobil veride kendiliğinden indirmez", wifiT);
+        wr.setAlpha(c.host.autoUpdate() ? 1f : 0.45f);
+        autoT.onChange(on -> {
+            c.host.setAutoUpdate(on);
+            wr.animate().alpha(on ? 1f : 0.45f).setDuration(Ui.D_MED).start();
+            Ui.swapText(updateState, on ? autoNote() : "Otomatik güncelleme kapalı. Yeni sürümü “Şimdi denetle” ile indirip kurabilirsin.");
+        });
+        wifiT.onChange(on -> c.host.setUpdateWifiOnly(on));
         updateBox.addView(ur);
-        updateBox.addView(updateState, Ui.lp(-1, -2, 0, c.dp(10), 0, 0));
+        updateBox.addView(divider());
+        updateBox.addView(wr);
+        updateBox.addView(updateState, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
         checkBtn = Ui.button(c, "Şimdi denetle", Ui.Style.TONAL, null);
         checkBtn.setOnClickListener(v -> checkNow());
         updateBox.addView(checkBtn, Ui.lp(-1, c.dp(Ui.H_GHOST), 0, c.dp(14), 0, 0));
@@ -150,7 +164,8 @@ public final class SettingsScreen extends Screen {
         if (!c.host.updateReady()) return;
         checkBtn.animate().cancel(); checkBtn.setAlpha(1f); checkBtn.setTranslationY(0);
         updateState.animate().cancel(); updateState.setAlpha(1f); updateState.setTranslationY(0);
-        updateState.setText("Yeni sürüm (" + c.host.updateName() + ") indirildi ve doğrulandı.");
+        updateState.setText("Yeni sürüm (" + c.host.updateName() + ") indirildi ve doğrulandı."
+            + (c.host.autoUpdate() ? " Kolay'dan çıkınca kendiliğinden kurulur ya da şimdi kur." : ""));
         checkBtn.setEnabled(true);
         checkBtn.setText("Şimdi kur");
         Ui.style(c, checkBtn, Ui.Style.PRIMARY, Icon.Kind.DOWNLOAD);
@@ -160,7 +175,23 @@ public final class SettingsScreen extends Screen {
         });
     }
 
+    private String autoNote() {
+        return android.os.Build.VERSION.SDK_INT >= 31
+            ? "Açık. Yeni sürüm sen Kolay'ı kullanmıyorken onaysız kurulur (ilk seferde Android bir kez onay isteyebilir)."
+            : "Açık. Bu Android sürümünde her kurulum için bildirimden tek dokunuşla onay gerekir.";
+    }
+
     // ---- small building blocks -------------------------------------------------------------
+
+    /** A settings row with a switch at its end; the whole row (≥ 48 dp) toggles it. */
+    private LinearLayout toggleRow(Icon.Kind icon, String title, String sub, Toggle t) {
+        LinearLayout r = row(icon, title, sub, t);
+        r.setMinimumHeight(c.dp(48));
+        r.setClickable(true);
+        r.setBackground(Ui.ripple(c, 12));
+        r.setOnClickListener(v -> t.performClick());
+        return r;
+    }
 
     private TextView section(String s, boolean first) {
         TextView t = Ui.label(c, s);

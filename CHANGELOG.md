@@ -9,6 +9,12 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
 Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `versionCode` artmaya devam eder; 1.033 kurulu telefonlar 1.001'i normal güncelleme olarak alır. Eski Release'ler silindi.
+### Yeni — Tam otomatik güncelleme
+- **Ayarlar → Güncelleme:** "Otomatik güncelleme" (varsayılan açık) ve "Yalnızca Wi-Fi'da indir" (varsayılan açık) anahtarları. Açıkken yeni sürüm arka planda indirilir ve Kolay'ı kullanmadığın bir anda (çıktıktan ~2 dk sonra) kendiliğinden kurulur; Android 12+'da onaysız (APK elle kurulduysa ilk güncellemede Android bir kez onay isteyebilir), Android 10/11'de bildirimden tek dokunuşla onay.
+- Dosya işi, açık Samba akışı veya sayfası olan bir tarama sürerken kurulum ertelenir.
+- Yarıda kalan indirme kaldığı yerden sürer; indirilen dosya kurulumdan hemen önce yeniden doğrulanır.
+- Güncellemeyi sen başlattıysan, kurulumdan sonra "Kolay güncellendi — yeniden açmak için dokun" bildirimi çıkar (Android arka plandan uygulama açmaya izin vermiyor).
+
 ### Yeni / Düzeltildi — Küçük kolaylıklar ve kalan riskler
 - **Belge tarayıcı:** Kaydedilen PDF'nin yanında artık **Aç** düğmesi var: belge Kolay'ın görüntüleyicisinde açılır, geri tuşu kayıt ekranına döner.
 - **Metne çevir:** Sonuç metninin bir kısmı (dosya numarası, tarih, telefon) seçilip kopyalanabilir. Tıbbi raporda yalnızca "Kopyala" düğmesi kopyalar, böylece pano kaydı hassas olarak işaretli kalır.

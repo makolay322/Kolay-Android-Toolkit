@@ -31,6 +31,8 @@ public final class ScanSession {
     private static final int MAX_IMPORT = 50;
     /** Cache folders of the flows alive in this process (main thread). A share can open a second activity next to a running flow. */
     private static final java.util.Set<String> LIVE = new java.util.HashSet<>();
+    /** The same flows, for {@link #inProgress} (read from the self-update job thread). */
+    private static final java.util.Set<ScanSession> OPEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     static final class Page {
         final File file;                      // the whole original picture; cropping happens on render, the file stays as taken
@@ -67,6 +69,13 @@ public final class ScanSession {
         dir = new File(parent, Long.toString(System.nanoTime()));
         dir.mkdirs();
         LIVE.add(dir.getName());
+        OPEN.add(this);
+    }
+
+    /** A flow holds at least one page: the self-update must not restart the app now (the pages live only in this process). */
+    public static boolean inProgress() {
+        for (ScanSession s : OPEN) if (!s.destroyed && !s.pages.isEmpty()) return true;
+        return false;
     }
 
     public boolean destroyed() { return destroyed; }
@@ -288,6 +297,7 @@ public final class ScanSession {
         for (Page p : pages) if (p.thumb != null) { p.thumb.recycle(); p.thumb = null; }
         pages.clear();
         LIVE.remove(dir.getName());
+        OPEN.remove(this);
         File d = dir;
         new Thread(() -> Host.deleteTree(d), "scan-cleanup").start();
     }
