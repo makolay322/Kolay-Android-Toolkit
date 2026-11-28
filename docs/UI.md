@@ -1,11 +1,13 @@
 # Arayüz sistemi
 
+Ortak UI kit (`~/.claude/ui-kit`, 2026-11-28) Android'e uyarlandı: Sora başlık, 4'lük ölçek, kit köşe/hareket değerleri, 48 dp dokunma hedefi, tek eğri ailesi (ease-out; ease-in yok), reduced-motion. Kitin web'e özgü kısımları (CSS, palet, NumberFlow) alınmadı. Dinamik duvar kâğıdı vurgusu (API 31+) bilinçli korundu: uygulama ikonuyla aynı renk; sayfa başına tek vurgu = `primary`, kategori tonları yalnız ikon kutularında.
+
 Hedef: "yerleşik, cilalı" his — az ama anlamlı hareket, tutarlı boşluk, açık/koyu tema. Her şey `app/src/main/java/app/kolay/app/ui/` altında; ekranlar yalnızca bu parçaları birleştirir.
 
 ## Parçalar
 | Sınıf | Görev |
 |---|---|
-| `Palette` | Renk belirteçleri (açık/koyu). Android 12+'da vurgu ve nötr tonlar sistemin duvar kâğıdı paletinden (`system_accent1/2/3`, `system_neutral1/2`; uygulama ikonuyla aynı kaynak) gelir, öncesinde sabit turkuaz takım. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema veya duvar kâğıdı değişince etkinlik yeniden kurulur. |
+| `Palette` | Renk belirteçleri (açık/koyu). Android 12+'da vurgu ve nötr tonlar sistemin duvar kâğıdı paletinden (`system_accent1/2/3`, `system_neutral1/2`; uygulama ikonuyla aynı kaynak) gelir, öncesinde (API 29-30) ortak UI kit'in portal teması: sıcak nötrler + Claude turuncusu (#D97757 koyu / #B9532F açık), hero degradesi turuncu → gece moru. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema veya duvar kâğıdı değişince etkinlik yeniden kurulur. |
 | `Ctx` | `host`, `a` (Activity), `p` (Palette), `nav`, `ui` (Handler), `io` (havuz), `dp()` |
 | `Ui` | Metin/buton/yüzey fabrikaları, dokunma geri bildirimi, ortak hareket eğrileri ve yardımcıları |
 | `Icon` | 24 birimlik ızgarada çizgi ikonlar (path); renk serbest, her boyutta keskin |
@@ -31,23 +33,23 @@ Anlamsal renkler (`danger`, `ok`, `warn`) duvar kâğıdından etkilenmez.
 Açık temada kartlar gölgeli, koyu temada ince çerçeveli (gölge koyuda okunmaz).
 
 ## Ölçü ve tipografi
-- Köşe (`Ui.R_*`): kart 24 dp, düğme 16, girdi 14, ikon kutusu 14, çip 12. Sayfa kenar boşluğu `Ui.GUTTER` (16 dp); yan yana düğmeler arası `Ui.GAP` (10 dp); kartlar arası 12 dp.
-- Düğme yüksekliği: alt eylem çubuğu `Ui.H_BAR` (56), içerik içi `Ui.H_BTN` (52), ikincil/hayalet ve kart içi `Ui.H_GHOST` (48). Dokunma hedefi ≥ 44 dp.
-- Yazı ölçeği (`Ui.T_*`): `T_DISPLAY` 30 (ana sayfa selamı) · `T_TITLE` 22 (sayfa başlığı, 800) · `T_HEAD` 17 (kart başlığı, 700) · `T_BODY` 15 · `T_SUB` 13 (ikincil) · `T_CAP` 12 (etiket, 700 + harf aralığı). `Ui.text(c, metin, sp, renk, ağırlık)`.
+- Köşe (`Ui.R_*`): kart 20 dp, düğme 14, girdi 14, ikon kutusu 14, çip 10. Sayfa kenar boşluğu `Ui.GUTTER` (16 dp); yan yana düğmeler arası `Ui.GAP` (10 dp); kartlar arası 12 dp.
+- Düğme yüksekliği: alt eylem çubuğu `Ui.H_BAR` (56), içerik içi `Ui.H_BTN` (52), ikincil/hayalet ve kart içi `Ui.H_GHOST` (48). Dokunma hedefi ≥ 48 dp (`iconButton`, hero düğmeleri, dil çubuğu, widget boyut seçici).
+- Yazı ölçeği (`Ui.T_*`): `T_DISPLAY` 28 (ana sayfa selamı) · `T_TITLE` 22 (sayfa başlığı, 800) · `T_HEAD` 18 (kart/sheet/durum başlığı, 700) · `T_BODY` 15 · `T_SUB` 13 (ikincil) · `T_CAP` 12 (etiket, 700 + harf aralığı). `Ui.text(c, metin, sp, renk, ağırlık)`: ≥ 18 sp ve ağırlık ≥ 600 olan metin otomatik **Sora** (`res/font/sora.ttf`, OFL, değişken ağırlık; `Ui.sora`), sayfa başlığında -0.015 em, rakamlar `tnum`; gövde sistem fontu. 12 sp altına inme (yalnız yoğun hava/kamera rozetleri istisna).
 - Derinlik: açık temada yüzeyler 3 dp yükseltili ve gölgeleri renkli (`Ui.softShadow`, gri değil); koyu temada gölge yerine ince çerçeve.
 
 ## Hareket ilkeleri
-Süreler `Ui.D_FAST` 150 · `Ui.D_MED` 200 · `Ui.D_SLOW` 250 ms; hiçbir geçiş 250 ms'yi aşmaz (dönen yükleyici gibi sürekli göstergeler hariç).
+Süreler `Ui.D_FAST` 120 (basma) · `Ui.D_MED` 180 · `Ui.D_SLOW` 240 ms (kit: basma 120 / hover 180 / diyalog 240); hiçbir geçiş 240 ms'yi aşmaz. `EXIT` de ease-out eğrisidir (kit `--ease-out`); ease-in kullanılmaz (dönen yükleyici gibi sürekli göstergeler hariç).
 
 | Durum | Hareket | Süre / eğri |
 |---|---|---|
-| Sayfa girişi (push) | sağdan 48 dp kay + belir; eski sayfa hafifçe geri çekilip solar | 250 / 200 ms, `EMPH` |
-| Geri (pop) | tersi | 250 / 200 ms, `EMPH`/`EXIT` |
-| Akış içi geçiş (replace) | çapraz solma + 0.97→1 ölçek | 250 ms |
-| Liste girişi (`Ui.stagger`) | aşağıdan 14 dp yüksel + belir, öğeler arası 30 ms (ilk 8 öğe) | 250 ms, `EMPH` |
-| Dokunma | 0.97'ye küçül, bırakınca hafif yayla geri | 100 / 200 ms `POP` |
-| Alt sayfa (`Sheet`) | 48 dp aşağıdan yükselip belirir; kapanırken 150 ms'de iner | 250 ms `EMPH` |
-| Snackbar | 12 dp yükselip belirir, 150 ms'de söner | 200 ms |
+| Sayfa girişi (push) | sağdan 48 dp kay + belir; eski sayfa hafifçe geri çekilip solar | 240 / 180 ms, `EMPH` |
+| Geri (pop) | tersi | 240 / 180 ms, `EMPH`/`EXIT` |
+| Akış içi geçiş (replace) | çapraz solma + 0.97→1 ölçek | 240 ms |
+| Liste girişi (`Ui.stagger`) | aşağıdan 14 dp yüksel + belir, öğeler arası 30 ms (ilk 8 öğe) | 240 ms, `EMPH` |
+| Dokunma | 0.97'ye küçül, bırakınca geri (animasyonlar kapalıysa yalnız ripple + titreşim) | 120 / 180 ms `STD` |
+| Alt sayfa (`Sheet`) | 48 dp aşağıdan yükselip belirir; kapanırken 120 ms'de iner | 240 ms `EMPH` |
+| Snackbar | 12 dp yükselip belirir, 120 ms'de söner | 200 ms |
 | Metin değişimi | sönüp 5 dp kayarak yeni metin belirir (`Ui.swapText`) | 90 + 150 ms |
 | Geri bildirim | `performHapticFeedback` (seçim: CLOCK_TICK, onay: CONFIRM) | — |
 
