@@ -35,8 +35,8 @@ public final class Jobs {
     /** Called by the activity's onResume / onPause. */
     public static void resumed(boolean r) { resumed = r; }
 
-    /** A job is running (or waiting). */
-    static boolean busy() { return cur != null; }
+    /** A job is running (or waiting). Also read by the background self-update (any thread; a stale read only delays it). */
+    public static boolean busy() { return cur != null; }
 
     /** e.g. "Kopyalanıyor · %42 · Sırada: 2"; "" when idle. */
     static String status() {

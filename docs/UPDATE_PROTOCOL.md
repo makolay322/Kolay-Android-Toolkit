@@ -37,9 +37,11 @@ Cihaz yalnızca şu sabit adresi sorgular (GitHub "latest" yönlendirmesi, API a
 1. Manifest'i indir (≤64 KB).
 2. `url`, `Config.REPO_BASE + "releases/download/"` ile başlamalı; yönlendirmeden sonra son sunucu `github.com` veya `*.githubusercontent.com` ve HTTPS olmalı. `size` ≤ 120 MB.
 3. `versionCode` ≤ yüklü sürüm ise "Güncel"; indirilmiş eski dosya silinir.
-4. Geçici dosyaya indir (beklenen boyutu aşarsa kes). Sırayla: SHA-256 → ECDSA imzası (`Config.UPDATE_PUBLIC_KEYS` içindeki **herhangi** bir anahtarla) →
+4. Geçici dosyaya (`cache/update.download`) indir (beklenen boyutu aşarsa kes). Yarıda kalan indirme aynı `sha256` için sonraki denemede `Range` ile kaldığı yerden sürer (sunucu 206 + doğru `Content-Range` vermezse baştan); denetimden sonra geçici dosya her durumda silinir. Sırayla: SHA-256 → ECDSA imzası (`Config.UPDATE_PUBLIC_KEYS` içindeki **herhangi** bir anahtarla) →
    `getPackageArchiveInfo`: paket adı `app.kolay`, `versionCode` manifestle aynı, imza sertifikası yüklü uygulamayla aynı.
-5. `files/update/Kolay.apk` olarak sakla, "Yeni sürüm hazır" dinleyicisine haber ver (ana sayfa bandı, Ayarlar'da “Şimdi kur”).
+5. `files/update/Kolay.apk` olarak sakla (SHA-256'sı da saklanır, kurulumdan hemen önce yeniden denetlenir), "Yeni sürüm hazır" dinleyicisine haber ver (ana sayfa bandı, Ayarlar'da “Şimdi kur”).
+
+"Otomatik güncelleme" kapalıysa ya da "Yalnızca Wi-Fi'da indir" açıkken ağ ölçülüyse (mobil veri) açılıştaki denetim yalnızca manifesti okur ("Yeni sürüm var"), indirmez; “Şimdi denetle” her zaman indirir.
 
 Herhangi bir adım başarısızsa dosya atılır, 30 dk sonra tekrar denenir (başarıda 6 saat).
 
@@ -47,9 +49,16 @@ Herhangi bir adım başarısızsa dosya atılır, 30 dk sonra tekrar denenir (ba
 - Tek `PackageInstaller` oturumu; Android 12+'da `USER_ACTION_NOT_REQUIRED` istenir. Android bir uygulamanın **kendini** güncellemesine
   genellikle onaysız izin verir; izin vermezse kendi onay ekranını gösterir (`InstallResultReceiver`).
 - Ön planda: kullanıcı banda / “Şimdi kur”a dokununca. Kurulum uygulamayı kapatır; yeniden açınca yeni sürüm çalışır.
-- Arka planda (`UpdateJob`, 12 saatte bir): uygulama ekranda değilken ve Dosyalar'da bir kopyalama/taşıma işi sürmüyorken indirilmiş sürüm kendiliğinden kurulur (iş yeniden başlatmada da sürer). Android onay isterse
-  ekran açılamadığı için "Kolay güncellemesi hazır" bildirimi çıkar; dokununca uygulama açılır ve bant kurulumu yapar.
-- "Bilinmeyen kaynaklardan yükleme" izni yoksa ön planda ayar sayfası açılır; arka planda kurulum denenmez.
+- Arka planda (`UpdateJob`, Ayarlar → "Otomatik güncelleme", varsayılan açık): 6 saatlik periyodik iş (varsayılan yalnızca ölçülmeyen ağ, pil düşük değilken) indirir;
+  indirme bitince ya da kullanıcı uygulamadan çıkınca (`onStop`) 2 dk sonra tek seferlik kurulum işi çalışır. Kurulum yalnızca uygulama ekranda değilken ve
+  `app.kolay.app.Busy` boşken yapılır (Dosyalar işi, başka uygulamanın okuduğu Samba akışı, sayfası olan tarama akışı); meşgulse 10 dk doğrusal geri çekilmeyle yeniden denenir.
+- Android onay isterse (Android 10/11 her seferinde; 12+ yalnızca Kolay kurucu kaydı değilken, ör. APK elle kurulduktan sonraki ilk güncelleme) ekran açılamadığı için
+  sürüm başına **bir** "Kolay güncellemesi hazır" bildirimi çıkar; dokunmak doğrudan Android'in onay ekranını açar (bir dokunuş + "Güncelle").
+- "Bilinmeyen kaynaklardan yükleme" izni yoksa ön planda ayar sayfası açılır; arka planda sürüm başına bir bildirim uygulamayı açar.
+- Kurulumdan sonra (`UpdatedReceiver`, `MY_PACKAGE_REPLACED`): durum "Güncellendi: …" olur. Kurulumu kullanıcı başlattıysa (bant / “Şimdi kur” / onay bildirimi)
+  uygulama kendini açmayı dener; Android 10+ arka plandan ekran açmayı engellediği için yüksek öncelikli bir "Kolay güncellendi — yeniden açmak için dokun" bildirimi
+  çıkar (10 dk sonra kendiliğinden kalkar). Tam ekran bildirim (`USE_FULL_SCREEN_INTENT`) bilerek kullanılmadı: Android 14'te arama/alarm uygulamalarına
+  sınırlı ve cihaz kullanılırken zaten yalnızca üstten bildirim olarak görünür. Arka planda (otomatik) kurulumdan sonra uygulama açılmaz, bildirim de çıkmaz.
 
 ## Anahtarlar
 - **Güncelleme imzası:** ECDSA P-256. Özel anahtar `~/.kolay/update_key.pem` (depo dışı) + Secret `UPDATE_KEY_PEM`. Açık anahtarlar `Config.UPDATE_PUBLIC_KEYS`.
