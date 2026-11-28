@@ -95,7 +95,7 @@ public final class TessScreen extends Screen {
         box.setBackground(Ui.rounded(c, p.softBg(idx), 12));
         TextView code = Ui.text(c, lang.substring(0, 2).toUpperCase(java.util.Locale.ROOT), 13, p.softFg(idx), 700);
         box.addView(code, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        top.addView(box, new LinearLayout.LayoutParams(c.dp(40), c.dp(40)));
+        top.addView(box, new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         LinearLayout texts = new LinearLayout(c.a);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.addView(Ui.text(c, Langs.name(lang) + (needed ? " · gerekli" : ""), 16, p.ink, 600));
@@ -108,7 +108,7 @@ public final class TessScreen extends Screen {
         r.action.setTextSize(14);
         r.action.setPadding(c.dp(14), 0, c.dp(14), 0);
         r.action.setOnClickListener(v -> act(r));
-        top.addView(r.action, new LinearLayout.LayoutParams(-2, c.dp(40)));
+        top.addView(r.action, new LinearLayout.LayoutParams(-2, c.dp(48)));
         line.addView(top);
         r.bar = new Bar(c.a, p.surface2, p.primary);
         r.bar.setVisibility(View.GONE);
