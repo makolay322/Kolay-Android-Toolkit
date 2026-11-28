@@ -7,7 +7,7 @@ Hedef: "yerleşik, cilalı" his — az ama anlamlı hareket, tutarlı boşluk, a
 ## Parçalar
 | Sınıf | Görev |
 |---|---|
-| `Palette` | Renk belirteçleri (açık/koyu). Android 12+'da vurgu ve nötr tonlar sistemin duvar kâğıdı paletinden (`system_accent1/2/3`, `system_neutral1/2`; uygulama ikonuyla aynı kaynak) gelir, öncesinde (API 29-30) ortak UI kit'in portal teması: sıcak nötrler + Claude turuncusu (#D97757 koyu / #B9532F açık), hero degradesi turuncu → gece moru. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema veya duvar kâğıdı değişince etkinlik yeniden kurulur. |
+| `Palette` | Renk belirteçleri (açık/koyu). Android 12+'da vurgu ve nötr tonlar sistemin duvar kâğıdı paletinden (`system_accent1/2/3`, `system_neutral1/2`; uygulama ikonuyla aynı kaynak) gelir, öncesinde (API 29-30) ortak UI kit'in portal teması: sıcak nötrler + Claude turuncusu (#D97757 koyu / #B04F2C açık), hero degradesi turuncu → gece moru; açık temada her durak beyaz yazıyla ≥ 4.5:1. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema veya duvar kâğıdı değişince etkinlik yeniden kurulur. |
 | `Ctx` | `host`, `a` (Activity), `p` (Palette), `nav`, `ui` (Handler), `io` (havuz), `dp()` |
 | `Ui` | Metin/buton/yüzey fabrikaları, dokunma geri bildirimi, ortak hareket eğrileri ve yardımcıları |
 | `Icon` | 24 birimlik ızgarada çizgi ikonlar (path); renk serbest, her boyutta keskin |
@@ -35,7 +35,7 @@ Açık temada kartlar gölgeli, koyu temada ince çerçeveli (gölge koyuda okun
 ## Ölçü ve tipografi
 - Köşe (`Ui.R_*`): kart 20 dp, düğme 14, girdi 14, ikon kutusu 14, çip 10. Sayfa kenar boşluğu `Ui.GUTTER` (16 dp); yan yana düğmeler arası `Ui.GAP` (10 dp); kartlar arası 12 dp.
 - Düğme yüksekliği: alt eylem çubuğu `Ui.H_BAR` (56), içerik içi `Ui.H_BTN` (52), ikincil/hayalet ve kart içi `Ui.H_GHOST` (48). Dokunma hedefi ≥ 48 dp (`iconButton`, hero düğmeleri, dil çubuğu, widget boyut seçici).
-- Yazı ölçeği (`Ui.T_*`): `T_DISPLAY` 28 (ana sayfa selamı) · `T_TITLE` 22 (sayfa başlığı, 800) · `T_HEAD` 18 (kart/sheet/durum başlığı, 700) · `T_BODY` 15 · `T_SUB` 13 (ikincil) · `T_CAP` 12 (etiket, 700 + harf aralığı). `Ui.text(c, metin, sp, renk, ağırlık)`: ≥ 18 sp ve ağırlık ≥ 600 olan metin otomatik **Sora** (`res/font/sora.ttf`, OFL, değişken ağırlık; `Ui.sora`), sayfa başlığında -0.015 em, rakamlar `tnum`; gövde sistem fontu. 12 sp altına inme (yalnız yoğun hava/kamera rozetleri istisna).
+- Yazı ölçeği (`Ui.T_*`): `T_DISPLAY` 28 (ana sayfa selamı) · `T_TITLE` 22 (sayfa başlığı, 800) · `T_HEAD` 18 (kart/sheet/durum başlığı, 700) · `T_BODY` 15 · `T_SUB` 13 (ikincil) · `T_CAP` 12 (etiket, 700 + harf aralığı). `Ui.text(c, metin, sp, renk, ağırlık)`: ≥ 18 sp ve ağırlık ≥ 600 olan metin otomatik **Sora** (`res/font/sora.ttf`, OFL, değişken ağırlık; ağırlık `wght` ekseniyle verilir: `setFontVariationSettings`), sayfa başlığında -0.015 em, rakamlar `tnum`; gövde sistem fontu. 12 sp altına inme (yalnız yoğun hava/kamera rozetleri istisna).
 - Derinlik: açık temada yüzeyler 3 dp yükseltili ve gölgeleri renkli (`Ui.softShadow`, gri değil); koyu temada gölge yerine ince çerçeve.
 
 ## Hareket ilkeleri
