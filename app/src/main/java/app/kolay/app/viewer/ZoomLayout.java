@@ -19,6 +19,8 @@ final class ZoomLayout extends FrameLayout {
     private float scale = 1f, tx, ty, lastX, lastY, carry;
     private VelocityTracker vt;
     OnZoom onZoom;
+    /** Single tap (confirmed, so a double tap still zooms). */
+    Runnable onTap;
 
     ZoomLayout(Context c) {
         super(c);
@@ -31,6 +33,7 @@ final class ZoomLayout extends FrameLayout {
         }, main);
         sg.setQuickScaleEnabled(false);
         gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) { if (onTap != null) onTap.run(); return true; }
             @Override public boolean onDoubleTap(MotionEvent e) {
                 zoomTo(scale > 1.2f ? 1f : 2.5f, e.getX(), e.getY());
                 if (onZoom != null) onZoom.ended(scale);
@@ -41,7 +44,14 @@ final class ZoomLayout extends FrameLayout {
 
     float scale() { return scale; }
 
-    private AbsListView list() { return (AbsListView) getChildAt(0); }
+    /** The scrolling child, or null when the child is a single page view (paged mode). */
+    private AbsListView list() { View ch = getChildAt(0); return ch instanceof AbsListView ? (AbsListView) ch : null; }
+
+    /** Back to 1× (a new child, e.g. after switching the reading mode). */
+    void reset() { scale = 1f; tx = 0; ty = 0; carry = 0; clampApply(0); }
+
+    /** Restores a zoom from the top-left corner (remembered position). */
+    void setScale(float s) { if (getWidth() > 0) { zoomTo(s, 0, 0); if (onZoom != null) onZoom.ended(scale); } }
 
     private void zoomTo(float ns, float fx, float fy) {
         ns = Math.max(1f, Math.min(MAX, ns));
