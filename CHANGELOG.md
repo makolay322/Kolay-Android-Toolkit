@@ -9,6 +9,15 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
 Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `versionCode` artmaya devam eder; 1.033 kurulu telefonlar 1.001'i normal güncelleme olarak alır. Eski Release'ler silindi.
+### Yeni — PDF okuyucu
+- **Tam ekran okuma:** Sayfaya tek dokunuş üst ve alt çubuğu (sistem çubuklarıyla birlikte) gizler/gösterir; kaydırmaya başlayınca kendiliğinden gizlenir. Çift dokunuşla yakınlaştırma aynen çalışır.
+- **Hızlı kaydırma:** Sağ kenarda sürüklenebilir tutamaç; sürüklerken "Sayfa X / N" balonu çıkar, bir süre sonra kendiliğinden kaybolur.
+- **Kaldığın yerden devam:** Son sayfa, sayfa içindeki konum ve yakınlaştırma dosya başına hatırlanır (anahtar dosya içeriğinden: boyut + ilk/son 64 KB'nin SHA-256 özeti; yol ya da ad saklanmaz). Aynı PDF telefondan, Samba'dan ya da başka uygulamadan açılsa da aynı yer bulunur. En çok 300 dosya; en eski kullanılan düşer.
+- **Görünüm** (alt çubuk, ayar simgesi; seçimler kalıcı): dikey kaydırma ya da sayfa sayfa (yana kaydırarak), yatay ekranda çift sayfa (kapak tek), genişliğe/sayfaya sığdır, sayfa boşluğu, Normal/Sepya/Gece renk, elle parlaklık (yalnızca okuyucuda), ekranı açık tut, ekran yönü kilidi, ses tuşlarıyla sayfa çevirme.
+- **Sayfalar:** Küçük resim ızgarası (dokununca o sayfaya gider). **İçindekiler:** Belgede yer imi varsa listelenir. Üst menüde **Sayfaya git** ve **Birlikte aç**.
+- Sayfa sayfa modunda komşu sayfalar önceden çizilir; büyük dosyalarda eski bellek sınırlı sayfa önbelleği korunur.
+- Metin arama eklenmedi: PdfBox'ın metin çıkarma kısmı yazı tipi verileriyle APK'yı ~1,6 MB büyütür, platformun arama desteği Android 15 ister.
+- Cihazda denenmedi (derleme, lint 0 hata ve masaüstü JVM sınaması yapıldı).
 ### Yeni — Tam otomatik güncelleme
 - **Ayarlar → Güncelleme:** "Otomatik güncelleme" (varsayılan açık) ve "Yalnızca Wi-Fi'da indir" (varsayılan açık) anahtarları. Açıkken yeni sürüm arka planda indirilir ve Kolay'ı kullanmadığın bir anda (çıktıktan ~2 dk sonra) kendiliğinden kurulur; Android 12+'da onaysız (APK elle kurulduysa ilk güncellemede Android bir kez onay isteyebilir), Android 10/11'de bildirimden tek dokunuşla onay.
 - Dosya işi, açık Samba akışı veya sayfası olan bir tarama sürerken kurulum ertelenir.

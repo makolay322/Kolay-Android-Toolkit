@@ -32,13 +32,15 @@ final class ViewerScreen extends Screen {
     private volatile boolean destroyed;
     private volatile Runnable closer;
     private Zip zip;
+    private LinearLayout page;
+    private PdfPane pdf;                   // set once a PDF is shown: its header floats over the pages, edge to edge
 
     /** {@code external}: opened from another app ("Birlikte aç"); Back then returns to that app. */
     ViewerScreen(Uri uri, String mime, boolean external) { this.uri = uri; this.mime = mime; this.external = external; }
 
     @Override public View create() {
         Px.source = android.util.Xml::newPullParser;
-        LinearLayout page = new LinearLayout(c.a);
+        page = new LinearLayout(c.a);
         page.setOrientation(LinearLayout.VERTICAL);
         header = new Header(c, "Belge", "Açılıyor…", this::leave);
         page.addView(header.view);
@@ -51,7 +53,24 @@ final class ViewerScreen extends Screen {
 
     private void leave() { if (external) c.a.finish(); else c.nav.pop(); }
 
-    @Override public boolean onBack() { if (external) { c.a.finish(); return true; } return false; }
+    @Override public boolean onBack() {
+        if (pdf != null && pdf.onBack()) return true;
+        if (external) { c.a.finish(); return true; }
+        return false;
+    }
+
+    /** Drawn under the system bars: a PDF uses the whole screen (immersive reading); the other kinds pad as usual. */
+    @Override public boolean edgeToEdge() { return true; }
+
+    @Override public void onInsets() {
+        if (page == null) return;
+        if (pdf != null) { page.setPadding(c.insets.left, 0, c.insets.right, 0); pdf.insets(c.insets.top, c.insets.bottom); }
+        else page.setPadding(c.insets.left, c.insets.top, c.insets.right, c.insets.bottom);
+    }
+
+    @Override public void onPause() { if (pdf != null) pdf.savePosition(); }
+    @Override public void onResume() { if (pdf != null) pdf.applyWindow(); }
+    @Override public void onReturn() { if (pdf != null) pdf.applyWindow(); }
 
     @Override public void onDestroy() {
         destroyed = true;
@@ -120,7 +139,7 @@ final class ViewerScreen extends Screen {
         }
         PdfPane pane;
         try {
-            pane = PdfPane.open(c, pfd, () -> { if (tmp[0] != null) tmp[0].delete(); });
+            pane = PdfPane.open(c, pfd, uri, () -> { if (tmp[0] != null) tmp[0].delete(); });
         } catch (SecurityException e) {
             if (tmp[0] != null) tmp[0].delete();
             fail("Parolalı PDF", "Parolayla korunan PDF'ler bu görüntüleyicide açılamıyor.");
@@ -132,13 +151,38 @@ final class ViewerScreen extends Screen {
         post(() -> {
             closer = pane::close;
             header.subtitle.setText("PDF · " + pane.count() + " sayfa");
-            View edit = Ui.iconButton(c, Icon.Kind.EDIT, "Düzenle", () -> c.nav.push(new app.kolay.app.tools.pdfedit.PdfEditScreen(uri)));
+            View edit = Ui.iconButton(c, Icon.Kind.EDIT, "Düzenle", () -> {
+                pane.savePosition();
+                pane.releaseWindow();   // the editor gets the normal window; restored in onReturn
+                c.nav.push(new app.kolay.app.tools.pdfedit.PdfEditScreen(uri));
+            });
             header.view.addView(edit);
             ((LinearLayout.LayoutParams) edit.getLayoutParams()).setMarginStart(c.dp(8));
+            View more = Ui.iconButton(c, Icon.Kind.MORE, "Diğer", () -> app.kolay.app.ui.Sheet.menu(c, null, new String[]{"Sayfaya git", "Birlikte aç"},
+                new Icon.Kind[]{Icon.Kind.CHEVRON, Icon.Kind.SHARE}, i -> { if (i == 0) pane.askPageFromMenu(); else openWith(); }));
+            header.view.addView(more);
+            ((LinearLayout.LayoutParams) more.getLayoutParams()).setMarginStart(c.dp(4));
             if (pane.count() == 0) show(Ui.state(c, Icon.Kind.DOC, "Boş PDF", "Bu dosyada sayfa yok.", null, null));
-            else show(pane);
+            else {
+                pdf = pane;
+                page.removeView(header.view);
+                pane.attachTop(header.view);
+                show(pane);
+                onInsets();
+                pane.applyWindow();
+            }
         });
         c.ui.post(() -> { if (destroyed) pane.close(); });
+    }
+
+    /** "Birlikte aç": the same file in another app (a local file through Kolay's own provider). */
+    private void openWith() {
+        Uri u = "file".equals(uri.getScheme()) ? app.kolay.app.tools.files.ShareProvider.uri(uri.getPath()) : uri;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW)
+            .setDataAndType(u, "application/pdf").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { c.a.startActivity(android.content.Intent.createChooser(i, "Birlikte aç")); }
+        catch (android.content.ActivityNotFoundException e) { Ui.toast(c, "Bu dosyayı açabilecek uygulama yok"); }
+        catch (RuntimeException e) { Ui.toast(c, "Dosya başka uygulamaya verilemedi"); }
     }
 
     private Zip openZip() throws IOException {
