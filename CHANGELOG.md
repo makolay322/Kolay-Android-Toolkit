@@ -23,6 +23,8 @@ Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `
 - Yakınlaştırma ve görünüm değişiminde sayfalar boş kalmaz (eski çizim, keskini gelene kadar gösterilir); kaydırırken her karede tüm ekranın yeniden yerleşimi önlendi.
 - Erişilebilirlik: sayfalara ve sayfa göstergesine ekran okuyucu açıklaması, 48 dp dokunma hedefleri, animasyonlar kapalıysa düz atlama.
 - Cihazda denenmedi (derleme ve lint 0 hata).
+- **Yatay ekranda sayfa geçişindeki titreme giderildi:** genişliğe sığan iki büyük sayfa görüntüsü sayfa önbelleğine birlikte sığmıyordu; her biri çizilince diğerini önbellekten atıyor, o sayfa boş görünüp yeniden çiziliyordu (sonsuz döngü). Sayfa görüntüsü artık önbelleğe en az üç sayfa sığacak boyutla sınırlı (yatayda az bir keskinlik kaybı olabilir, dikeyde değişmez); sınıra takılan görüntü de her karede yeniden istenmiyor. Sayfa ölçüsü gerçekten değişmedikçe yeniden yerleşim yapılmıyor.
+- Cihazda denenmedi (derleme ve masaüstü JVM sınaması).
 ### Yeni — Tam otomatik güncelleme
 - **Ayarlar → Güncelleme:** "Otomatik güncelleme" (varsayılan açık) ve "Yalnızca Wi-Fi'da indir" (varsayılan açık) anahtarları. Açıkken yeni sürüm arka planda indirilir ve Kolay'ı kullanmadığın bir anda (çıktıktan ~2 dk sonra) kendiliğinden kurulur; Android 12+'da onaysız (APK elle kurulduysa ilk güncellemede Android bir kez onay isteyebilir), Android 10/11'de bildirimden tek dokunuşla onay.
 - Dosya işi, açık Samba akışı veya sayfası olan bir tarama sürerken kurulum ertelenir.

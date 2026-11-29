@@ -67,6 +67,30 @@ final class PdfMath {
         return r;
     }
 
+    // ---- page bitmaps
+
+    /**
+     * Bitmap size {w, h} for a page shown {@code width} px wide at render scale {@code q} (aspect = height / width),
+     * scaled down to at most {@code maxPixels}. Used both to render and to judge whether a cached bitmap is sharp enough,
+     * so a capped page is not re-rendered at every draw.
+     */
+    static int[] renderSize(int width, float q, float aspect, long maxPixels) {
+        int w = Math.round(width * q), h = Math.round(w * aspect);
+        if (maxPixels > 0 && (long) w * h > maxPixels) {
+            double f = Math.sqrt(maxPixels / (double) ((long) w * h));
+            w = (int) (w * f); h = (int) (h * f);
+        }
+        return new int[]{w, h};
+    }
+
+    /**
+     * Pixel cap per page bitmap so that {@code pages} of them (4 bytes / pixel) fit in a cache of {@code budgetBytes}:
+     * the pages on screen at once never push each other out of the cache (which blanked and re-rendered them in turn).
+     */
+    static long pixelCap(long budgetBytes, int pages, long hardCap) {
+        return Math.max(1, Math.min(hardCap, budgetBytes / 4 / Math.max(1, pages)));
+    }
+
     // ---- fast scroller
 
     /** Thumb position 0…1 for a fractional index ({@code pos}: first visible item + the part of it scrolled away). */

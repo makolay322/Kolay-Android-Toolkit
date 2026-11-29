@@ -544,13 +544,22 @@ final class PdfPane extends FrameLayout {
     /** The cached bitmap of {@code page} (sharp enough for {@code width} px or not); asks for a fresh one when needed. */
     private Bitmap bitmap(int page, int width) {
         Bitmap b = cache.get(page);
-        if (b == null || b.isRecycled() || b.getWidth() < width * quality * 0.75f) request(page, width);
+        if (b == null || b.isRecycled()
+            || b.getWidth() < PdfMath.renderSize(width, quality, aspect[page] > 0 ? aspect[page] : firstAspect, pixelCap())[0] * 0.75f) request(page, width);
         return b != null && !b.isRecycled() ? b : null;
     }
+
+    /**
+     * Pixel cap of one page bitmap: three spreads' pages fit the cache together. A fit-to-width page in landscape is
+     * ~2400 px wide (~32 MB); two of them at a page boundary overflowed a 64 MB cache, each render evicted the other
+     * visible page, which then drew blank and re-rendered: an endless flicker while the boundary was on screen.
+     */
+    private long pixelCap() { return PdfMath.pixelCap(cache.maxSize(), 3 * (dbl ? 2 : 1), MAX_PIXELS); }
 
     private void request(int page, int width) {
         if (closed || width <= 0 || !queued.add(page)) return;
         final float q = quality;
+        final long cap = pixelCap();
         worker.execute(() -> {
             Bitmap bmp = null;
             float a = 0;
@@ -558,8 +567,8 @@ final class PdfPane extends FrameLayout {
                 if (closed || page < first - 2 || page > last + 2) return;
                 try (PdfRenderer.Page p = renderer.openPage(page)) {
                     a = p.getWidth() > 0 ? p.getHeight() / (float) p.getWidth() : firstAspect;
-                    int w = Math.round(width * q), h = Math.round(w * a);
-                    if ((long) w * h > MAX_PIXELS) { double f = Math.sqrt(MAX_PIXELS / (double) ((long) w * h)); w = (int) (w * f); h = (int) (h * f); }
+                    int[] sz = PdfMath.renderSize(width, q, a, cap);
+                    int w = sz[0], h = sz[1];
                     if (w <= 0 || h <= 0) return;
                     bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     bmp.eraseColor(Color.WHITE);
@@ -572,7 +581,11 @@ final class PdfPane extends FrameLayout {
                 c.ui.post(() -> {
                     queued.remove(page);
                     if (closed) { if (done != null) done.recycle(); return; }
-                    if (fa > 0 && Math.abs(fa - aspect[page]) > 0.001f) { aspect[page] = fa; relayoutPages(); }
+                    if (fa > 0 && aspect[page] != fa) {   // re-lay out only when the row height really changes
+                        float was = aspect[page] > 0 ? aspect[page] : firstAspect;
+                        aspect[page] = fa;
+                        if (Math.abs(fa - was) > 0.001f) relayoutPages();
+                    }
                     if (done != null) { if (q == quality) cache.put(page, done); else done.recycle(); }
                     invalidatePages();
                 });
