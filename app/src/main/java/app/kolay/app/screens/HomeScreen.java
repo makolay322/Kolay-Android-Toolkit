@@ -51,23 +51,18 @@ public final class HomeScreen extends Screen {
         LinearLayout body = new LinearLayout(c.a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(c.dp(Ui.GUTTER), 0, c.dp(Ui.GUTTER), 0);
-        final int gap = c.dp(12);
         View[] cards = {
             card("Belgeler", "Kamera · galeri · Wi-Fi · PDF düzenle", Icon.Kind.DOCSCAN, T_DOCS, () -> c.nav.push(new DocsScreen())),
             card("Dini", "Vakitler · kıble · cuma · helal", Icon.Kind.CRESCENT, T_FAITH, () -> group("Dini", "Vakitler, kıble, cuma, helal", Tools.FAITH, T_FAITH)),
             card("Araçlar", "QR · sıkıştır · YouTube · uygulamalar", Icon.Kind.APPS, T_TOOLS, () -> group("Araçlar", "Küçük yardımcılar", Tools.UTILITIES, T_TOOLS)),
             card(Tools.FILES.title(), Tools.FILES.subtitle(), Tools.FILES.icon(), T_FILES, () -> c.nav.push(Tools.FILES.open(c))),
         };
-        for (int i = 0; i < cards.length; i += 2) {
-            LinearLayout row = new LinearLayout(c.a);
-            for (int j = i; j < i + 2; j++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-                if (j == i) lp.setMarginEnd(gap / 2); else lp.setMarginStart(gap / 2);
-                row.addView(cards[j], lp);
-                entrance.add(cards[j]);
-            }
-            body.addView(row, Ui.lp(-1, -2, 0, 0, 0, gap));
-        }
+        cardViews = cards;
+        grid = new LinearLayout(c.a);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        body.addView(grid, Ui.lp(-1, -2));
+        for (View v : cards) entrance.add(v);
+        layoutGrid(2);
 
         foot = Ui.text(c, "Kolay-Android-Toolkit · Sürüm " + c.host.versionName(), Ui.T_CAP, p.muted, 500);
         foot.setGravity(Gravity.CENTER);
@@ -101,13 +96,39 @@ public final class HomeScreen extends Screen {
     }
 
     private TextView foot;
+    private LinearLayout grid;
+    private View[] cardViews;
+    private int cols = 2;
+
+    /** (Re)flows the group cards into rows of {@code n} columns; wide screens (tablet, landscape) use 4 so nothing needs scrolling. */
+    private void layoutGrid(int n) {
+        cols = n;
+        final int gap = c.dp(12);
+        for (View v : cardViews) if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        grid.removeAllViews();
+        for (int i = 0; i < cardViews.length; i += n) {
+            LinearLayout row = new LinearLayout(c.a);
+            for (int j = i; j < i + n; j++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+                if (j > i) lp.setMarginStart(gap / 2);
+                if (j < i + n - 1) lp.setMarginEnd(gap / 2);
+                if (j < cardViews.length) row.addView(cardViews[j], lp);
+                else row.addView(new View(c.a), lp);
+            }
+            grid.addView(row, Ui.lp(-1, -2, 0, 0, 0, gap));
+        }
+    }
     private final java.util.ArrayList<View> cardBodies = new java.util.ArrayList<>();
 
     private void fitCards() {
+        if (sv != null && sv.getWidth() > 0) {
+            final int want = sv.getWidth() >= c.dp(560) ? 4 : 2;
+            if (want != cols) sv.post(() -> layoutGrid(want));
+        }
         if (sv == null || sv.getHeight() == 0 || hero.getHeight() == 0 || foot == null) return;
-        int free = sv.getHeight() - hero.getHeight() + c.dp(40) - c.dp(12) * 2 - c.dp(20) - foot.getHeight()
+        int free = sv.getHeight() - hero.getHeight() + c.dp(40) - c.dp(12) * ((cardViews.length + cols - 1) / cols) - c.dp(20) - foot.getHeight()
                 - c.dp(20) - c.insets.bottom;
-        int h = Math.max(c.dp(164), Math.min(c.dp(200), free / 2));
+        int h = Math.max(c.dp(116), Math.min(c.dp(150), free / ((cardViews.length + cols - 1) / cols)));
         final int fh = h;   // applied after this layout pass: a request raised inside a layout listener is dropped
         sv.post(() -> { for (View v : cardBodies) if (v.getMinimumHeight() != fh) v.setMinimumHeight(fh); });
     }
@@ -269,13 +290,13 @@ public final class HomeScreen extends Screen {
 
         LinearLayout in = new LinearLayout(c.a);
         in.setOrientation(LinearLayout.VERTICAL);
-        in.setPadding(c.dp(16), c.dp(16), c.dp(16), c.dp(16));
-        in.setMinimumHeight(c.dp(164));
+        in.setPadding(c.dp(14), c.dp(12), c.dp(14), c.dp(12));
+        in.setMinimumHeight(c.dp(116));
         cardBodies.add(in);
-        in.addView(Ui.toneTile(c, icon, t, 50, 25, 16));
+        in.addView(Ui.toneTile(c, icon, t, 42, 21, 13));
         TextView name = Ui.text(c, title, Ui.T_HEAD, p.ink, 700);
         name.setSingleLine(true); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        in.addView(name, Ui.lp(-1, -2, 0, c.dp(16), 0, 0));
+        in.addView(name, Ui.lp(-1, -2, 0, c.dp(10), 0, 0));
         TextView sub = Ui.text(c, subtitle, Ui.T_SUB, p.muted, 400);
         sub.setMaxLines(2); sub.setEllipsize(android.text.TextUtils.TruncateAt.END); sub.setLineSpacing(0, 1.15f);
         in.addView(sub, Ui.lp(-1, -2, 0, c.dp(4), 0, 0));
