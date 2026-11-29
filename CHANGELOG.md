@@ -18,6 +18,11 @@ Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `
 - Sayfa sayfa modunda komşu sayfalar önceden çizilir; büyük dosyalarda eski bellek sınırlı sayfa önbelleği korunur.
 - Metin arama eklenmedi: PdfBox'ın metin çıkarma kısmı yazı tipi verileriyle APK'yı ~1,6 MB büyütür, platformun arama desteği Android 15 ister.
 - Cihazda denenmedi (derleme, lint 0 hata ve masaüstü JVM sınaması yapıldı).
+### Düzeltme — PDF okuyucu
+- **Çubuklar gizlenip açılırken sayfa sıçraması giderildi:** pencere çentik (kamera) alanına çizmeye devam eder ve tüm boşluklar çubuklar görünüyormuş gibi sabit ölçülerle verilir; döndürme/bölünmüş ekranda aynı sayfa ve sayfa içindeki yer korunur.
+- Yakınlaştırma ve görünüm değişiminde sayfalar boş kalmaz (eski çizim, keskini gelene kadar gösterilir); kaydırırken her karede tüm ekranın yeniden yerleşimi önlendi.
+- Erişilebilirlik: sayfalara ve sayfa göstergesine ekran okuyucu açıklaması, 48 dp dokunma hedefleri, animasyonlar kapalıysa düz atlama.
+- Cihazda denenmedi (derleme ve lint 0 hata).
 ### Yeni — Tam otomatik güncelleme
 - **Ayarlar → Güncelleme:** "Otomatik güncelleme" (varsayılan açık) ve "Yalnızca Wi-Fi'da indir" (varsayılan açık) anahtarları. Açıkken yeni sürüm arka planda indirilir ve Kolay'ı kullanmadığın bir anda (çıktıktan ~2 dk sonra) kendiliğinden kurulur; Android 12+'da onaysız (APK elle kurulduysa ilk güncellemede Android bir kez onay isteyebilir), Android 10/11'de bildirimden tek dokunuşla onay.
 - Dosya işi, açık Samba akışı veya sayfası olan bir tarama sürerken kurulum ertelenir.
