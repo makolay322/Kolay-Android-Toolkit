@@ -25,6 +25,10 @@ import java.util.concurrent.Executors;
  * live in a byte-bounded LRU and are re-rendered sharper after zooming in. The screen's header and a bottom bar float over
  * the pages: a tap shows or hides them (with the system bars), scrolling hides them. The reading position is remembered
  * per file content ({@link PdfMath#fileKey}) and restored on the next open.
+ * <p>Hiding the bars must not move the pages: the window keeps drawing into the display cutout ({@code SHORT_EDGES}, else
+ * the system letterboxes a full-screen window below the notch) and every padding uses the bar sizes as if the bars were
+ * shown ({@link #onInsets}), so nothing changes size. A real resize (rotation, split screen, a padding change) keeps the
+ * same page and the same place inside it ({@link #anchor}).
  */
 final class PdfPane extends FrameLayout {
     private static final int MAX_PIXELS = 12_000_000;
@@ -61,7 +65,9 @@ final class PdfPane extends FrameLayout {
     private volatile int first, last;      // pages near the screen (the worker skips the others)
     private boolean dbl;                   // two-page spreads right now (option on and a landscape view)
     private boolean chrome = true, windowOn;
-    private int origOrient, origBehavior = -1;
+    private int origOrient, origBehavior = -1, origCutout;
+    private int insL, insT, insR, insB;    // system bar + cutout sizes, the same whether the bars are shown or hidden
+    private boolean anchored;              // a pre-draw restore of {@link #pending} is scheduled
     private float origBright;
     private PdfMath.Pos pending;           // position to restore once the pages are laid out
     private List<Toc> toc;                 // outline, read on first use
@@ -126,24 +132,26 @@ final class PdfPane extends FrameLayout {
         zoom = new ZoomLayout(c.a);
         zoom.onZoom = s -> {
             float q = Math.min(3f, Math.max(1f, s));
-            if (Math.abs(q - quality) / quality > 0.2f) { quality = q; cache.evictAll(); invalidatePages(); }
+            // Sharper pages are rendered for the new scale; until each arrives the old bitmap is drawn scaled (no blank flash).
+            if (Math.abs(q - quality) / quality > 0.2f) { quality = q; invalidatePages(); }
         };
         zoom.onTap = () -> setChrome(!chrome);
         addView(zoom, new FrameLayout.LayoutParams(-1, -1));
 
         TextView bubble = Ui.text(c, "", Ui.T_SUB, c.p.onInverse, 600);
         bubble.setPadding(c.dp(12), c.dp(7), c.dp(12), c.dp(7));
-        bubble.setBackground(Ui.rounded(c, c.p.inverse, 12));
+        bubble.setBackground(Ui.rounded(c, c.p.inverse, Ui.R_CHIP));
         bubble.setElevation(c.dp(4));
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
-        bl.setMarginEnd(c.dp(30));
+        bl.setMarginEnd(c.dp(Ui.H_GHOST - 10));
         fast = new FastScroll(c, new FastScroll.Host() {
             @Override public int count() { return PdfMath.spreads(PdfPane.this.count, dbl); }
             @Override public float position() { return spreadPosition(); }
             @Override public void jump(int i) { goSpread(i, false); }
             @Override public String label(int i) { return "Sayfa " + (PdfMath.firstPage(i, dbl) + 1) + " / " + PdfPane.this.count; }
         }, bubble);
-        addView(fast, new FrameLayout.LayoutParams(c.dp(40), -1, Gravity.END));
+        fast.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // the page pill ("Sayfaya git") does the same
+        addView(fast, new FrameLayout.LayoutParams(c.dp(Ui.H_GHOST), -1, Gravity.END));
         addView(bubble, bl);
 
         bottom = new LinearLayout(c.a);
@@ -156,11 +164,15 @@ final class PdfPane extends FrameLayout {
         FrameLayout mid = new FrameLayout(c.a);
         pill = ViewerScreen.pill(c, this::askPage);
         mid.addView(pill, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        bottom.addView(mid, new LinearLayout.LayoutParams(0, -2, 1));
+        mid.setOnClickListener(v -> askPage());   // the bar-high area around the pill: a 48 dp touch target
+        mid.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bottom.addView(mid, new LinearLayout.LayoutParams(0, -1, 1));
         bottom.addView(Ui.iconButton(c, Icon.Kind.SETTINGS, "Görünüm", () -> PdfOptions.show(c, o, this::optionsChanged)));
         addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         bottom.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> { if (b - t != ob - ot) chromePadding(); });
 
+        insL = c.insets.left; insT = c.insets.top; insR = c.insets.right; insB = c.insets.bottom;
+        setOnApplyWindowInsetsListener((v, in) -> { onInsets(in); return in; });
         setFocusableInTouchMode(true);   // volume keys reach dispatchKeyEvent
         setDefaultFocusHighlightEnabled(false);
         pending = PdfPrefs.recall(c.a, key);
@@ -177,20 +189,74 @@ final class PdfPane extends FrameLayout {
         top.setClickable(true);
         addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         top.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) chromePadding(); });
+        padChrome();
     }
 
-    /** Status / navigation bar sizes (the page draws under them). */
-    void insets(int topInset, int bottomInset) {
-        if (top != null) top.setPadding(c.dp(Ui.GUTTER), topInset + c.dp(12), c.dp(Ui.GUTTER), c.dp(14));
-        bottom.setPadding(c.dp(8), c.dp(6), c.dp(8), bottomInset + c.dp(6));
-        if (grid != null) grid.setPadding(0, topInset, 0, bottomInset);
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets(); }
+
+    /**
+     * Bar and cutout sizes <i>ignoring whether the bars are shown</i>. The insets Nav keeps ({@code c.insets}) drop to 0
+     * when the bars hide (API 30+); padding by them resized the header, which moved the list's top padding and so the
+     * pages, at every tap. API 29 gets stable values from {@code SYSTEM_UI_FLAG_LAYOUT_STABLE} (set in Entry).
+     */
+    @SuppressWarnings("deprecation")
+    private void onInsets(WindowInsets in) {
+        int l, t, r, b;
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets s = in.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            l = s.left; t = s.top; r = s.right; b = s.bottom;
+        } else {
+            DisplayCutout dc = in.getDisplayCutout();
+            l = Math.max(in.getStableInsetLeft(), dc == null ? 0 : dc.getSafeInsetLeft());
+            t = Math.max(in.getStableInsetTop(), dc == null ? 0 : dc.getSafeInsetTop());
+            r = Math.max(in.getStableInsetRight(), dc == null ? 0 : dc.getSafeInsetRight());
+            b = Math.max(in.getStableInsetBottom(), dc == null ? 0 : dc.getSafeInsetBottom());
+        }
+        if (l == insL && t == insT && r == insR && b == insB) return;
+        insL = l; insT = t; insR = r; insB = b;
+        padChrome();
+    }
+
+    /** Sideways the pages stay clear of the bars / cutout; the header and the bottom bar reach under them. */
+    private void padChrome() {
+        if (getPaddingLeft() != insL || getPaddingRight() != insR) { anchor(); setPadding(insL, 0, insR, 0); }
+        if (top != null) top.setPadding(c.dp(Ui.GUTTER), insT + c.dp(12), c.dp(Ui.GUTTER), c.dp(14));
+        bottom.setPadding(c.dp(8), c.dp(6), c.dp(8), insB + c.dp(6));
+        if (grid != null) grid.setPadding(0, insT, 0, insB);
     }
 
     private void chromePadding() {
         int t = top == null ? 0 : top.getHeight(), b = bottom.getHeight();
         int g = c.dp(PdfPrefs.GAP_DP[o.gap]);
+        if (list != null && list.getPaddingTop() != t + g) anchor();   // the reading place is measured from the padding
         if (list != null) list.setPadding(g, t + g, g, b + g + c.dp(8));
         fast.setPadding(0, t + c.dp(8), 0, b + c.dp(8));
+    }
+
+    /**
+     * Keeps the reading place across a layout change: remembers it now (page + fraction inside it, from the old layout)
+     * and puts it back just before the next frame is drawn, once the new sizes are known, so no shifted frame shows.
+     */
+    private void anchor() {
+        if (list == null && flip == null) return;
+        if (pending == null) pending = position();
+        restoreSoon();
+    }
+
+    private void restoreSoon() {
+        if (anchored || !isAttachedToWindow()) { if (!anchored) post(this::restorePending); return; }
+        anchored = true;
+        ViewTreeObserver vto = getViewTreeObserver();
+        vto.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                if (getViewTreeObserver().isAlive()) getViewTreeObserver().removeOnPreDrawListener(this);
+                anchored = false;
+                if (pending == null) return true;
+                restorePending();
+                return false;   // skip this frame: the next one is laid out at the restored place
+            }
+        });
+        invalidate();
     }
 
     void setChrome(boolean show) {
@@ -215,9 +281,17 @@ final class PdfPane extends FrameLayout {
     void applyWindow() {
         if (closed) return;
         Window w = c.a.getWindow();
-        if (!windowOn) { origOrient = c.a.getRequestedOrientation(); origBright = w.getAttributes().screenBrightness; windowOn = true; }
+        if (!windowOn) {
+            origOrient = c.a.getRequestedOrientation();
+            origBright = w.getAttributes().screenBrightness;
+            origCutout = w.getAttributes().layoutInDisplayCutoutMode;
+            windowOn = true;
+        }
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.screenBrightness = o.bright >= 0 ? Math.max(0.02f, o.bright) : origBright;
+        // With the default mode a window without visible bars is moved out of the cutout area: the pane would shrink and
+        // shift by the notch height each time the bars hide. Short edges: the same window size with or without bars.
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         w.setAttributes(lp);
         if (o.keepOn) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         int want = o.orient == PdfPrefs.ORIENT_PORTRAIT ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -234,6 +308,7 @@ final class PdfPane extends FrameLayout {
         Window w = c.a.getWindow();
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.screenBrightness = origBright;
+        lp.layoutInDisplayCutoutMode = origCutout;
         w.setAttributes(lp);
         w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (c.a.getRequestedOrientation() != origOrient) c.a.setRequestedOrientation(origOrient);
@@ -306,8 +381,7 @@ final class PdfPane extends FrameLayout {
     private void build() {
         zoom.removeAllViews();
         zoom.reset();
-        quality = 1f;
-        cache.evictAll();
+        quality = 1f;   // cached bitmaps stay: pages too small for the new layout are re-rendered on draw
         list = null; flip = null;
         dbl = o.dbl && getWidth() > getHeight() && getWidth() > 0;
         if (o.mode == PdfPrefs.MODE_PAGED) {
@@ -342,7 +416,7 @@ final class PdfPane extends FrameLayout {
             chromePadding();
         }
         moved();
-        if (getWidth() > 0) post(this::restorePending);
+        if (getWidth() > 0) restoreSoon();
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -351,7 +425,11 @@ final class PdfPane extends FrameLayout {
         if (nd != dbl || ow == 0) {
             if (pending == null && ow != 0) pending = position();
             post(this::build);
-        } else if (list != null) { list.requestLayout(); invalidatePages(); }
+        } else {   // rotation / split screen: the rows change height, so keep the page and the place inside it
+            anchor();
+            if (list != null) list.requestLayout();
+            invalidatePages();
+        }
     }
 
     private void restorePending() {
@@ -360,7 +438,7 @@ final class PdfPane extends FrameLayout {
         pending = null;
         int s = PdfMath.spreadOf(Math.min(p.page, count - 1), dbl);
         if (list != null) {
-            int w = getWidth() - 2 * c.dp(PdfPrefs.GAP_DP[o.gap]);   // the new list may not be laid out yet
+            int w = paneW() - 2 * c.dp(PdfPrefs.GAP_DP[o.gap]);   // the new list may not be laid out yet
             float h = spreadLayout(s, w, viewportH())[3 * PdfMath.pagesIn(s, count, dbl)];
             list.setSelectionFromTop(s, -Math.round(p.frac * h));
         } else if (flip != null) flip.go(s, p.frac);
@@ -379,6 +457,9 @@ final class PdfPane extends FrameLayout {
     }
 
     void savePosition() { if (!closed && count > 0 && getWidth() > 0) PdfPrefs.remember(c.a, key, position()); }
+
+    /** Width of the pages' area (inside the sideways bar / cutout padding). */
+    private int paneW() { return getWidth() - getPaddingLeft() - getPaddingRight(); }
 
     /** Height a page fits into ("Sayfaya sığdır"): the whole pane, since the bars hide while reading; the same for every row. */
     private int viewportH() { return Math.max(1, getHeight() - 2 * c.dp(PdfPrefs.GAP_DP[o.gap])); }
@@ -414,7 +495,9 @@ final class PdfPane extends FrameLayout {
     private void moved() {
         if (list == null && flip == null) return;
         int s = currentSpread(), f = PdfMath.firstPage(s, dbl), k = PdfMath.pagesIn(s, count, dbl);
-        pill.setText((k > 1 ? (f + 1) + "–" + (f + 2) : String.valueOf(Math.min(count, f + 1))) + " / " + count);
+        String label = (k > 1 ? (f + 1) + "–" + (f + 2) : String.valueOf(Math.min(count, f + 1))) + " / " + count;
+        // Only on a change: setText on a wrap-content TextView requests a layout of the whole screen, once per scroll frame.
+        if (!label.contentEquals(pill.getText())) { pill.setText(label); pill.setContentDescription("Sayfa " + label + ", sayfaya git"); }
         fast.awake();
     }
 
@@ -422,7 +505,7 @@ final class PdfPane extends FrameLayout {
         int n = PdfMath.spreads(count, dbl);
         if (n == 0) return;
         s = Math.max(0, Math.min(n - 1, s));
-        if (list != null) { if (smooth) list.smoothScrollToPositionFromTop(s, 0, Ui.D_SLOW); else list.setSelectionFromTop(s, 0); }
+        if (list != null) { if (smooth && Ui.motion()) list.smoothScrollToPositionFromTop(s, 0, Ui.D_SLOW); else list.setSelectionFromTop(s, 0); }
         else if (flip != null) flip.go(s, 0);
     }
 
@@ -534,7 +617,13 @@ final class PdfPane extends FrameLayout {
 
         SpreadView() { super(c.a); }
 
-        void bind(int s) { if (s != spread) { spread = s; used[0] = used[1] = null; requestLayout(); invalidate(); } }
+        void bind(int s) {
+            if (s == spread) return;
+            spread = s; used[0] = used[1] = null;
+            int f = PdfMath.firstPage(s, dbl);
+            setContentDescription(PdfMath.pagesIn(s, count, dbl) > 1 ? "Sayfa " + (f + 1) + "–" + (f + 2) : "Sayfa " + (f + 1));
+            requestLayout(); invalidate();
+        }
 
         boolean holds(Bitmap b) { return used[0] == b || used[1] == b; }
 
@@ -559,6 +648,7 @@ final class PdfPane extends FrameLayout {
         int cur;
         private float dx, panY, downX, downY, startPan;
         private int axis;   // 0 undecided, 1 sideways, 2 vertical
+        private int drawnW, drawnH;   // the size panY belongs to (the last frame), for the fraction across a resize
         private final int slop = ViewConfiguration.get(c.a).getScaledTouchSlop();
         private VelocityTracker vt;
         private android.animation.ValueAnimator anim;
@@ -566,10 +656,10 @@ final class PdfPane extends FrameLayout {
         private final Bitmap[] used = new Bitmap[6];
         private final Bitmap[] one = new Bitmap[2];
 
-        Flip() { super(c.a); }
+        Flip() { super(c.a); setContentDescription("Sayfa 1"); }
 
         /** The flip fills the pane; its size is known even before the flip's own first layout. */
-        private int W() { return PdfPane.this.getWidth(); }
+        private int W() { return paneW(); }
         private int H() { return PdfPane.this.getHeight(); }
 
         boolean holds(Bitmap b) { for (Bitmap x : used) if (x == b) return true; return false; }
@@ -580,7 +670,10 @@ final class PdfPane extends FrameLayout {
 
         float maxPan() { return Math.max(0, spreadH(cur) - H()); }
 
-        float panFraction() { float h = spreadH(cur); return h > 0 ? panY / h : 0; }
+        float panFraction() {
+            float h = drawnW > 0 ? spreadLayout(cur, drawnW, drawnH)[3 * PdfMath.pagesIn(cur, count, dbl)] : spreadH(cur);
+            return h > 0 ? panY / h : 0;
+        }
 
         void go(int s, float frac) {
             if (anim != null) anim.cancel();
@@ -588,6 +681,8 @@ final class PdfPane extends FrameLayout {
             dx = 0;
             panY = PdfMath.clamp(frac * spreadH(cur), 0, maxPan());
             window();
+            int f = PdfMath.firstPage(cur, dbl);
+            setContentDescription(PdfMath.pagesIn(cur, count, dbl) > 1 ? "Sayfa " + (f + 1) + "–" + (f + 2) : "Sayfa " + (f + 1));
             invalidate();
             moved();
         }
@@ -624,7 +719,8 @@ final class PdfPane extends FrameLayout {
 
         @Override protected void onDraw(Canvas cv) {
             int w = W(), h = H();
-            if (w == 0) return;
+            if (w <= 0) return;
+            drawnW = w; drawnH = h;
             for (int i = 0; i < used.length; i++) used[i] = null;
             draw(cv, cur, dx, panY, 0);
             if (dx < 0 && cur + 1 < spreads()) draw(cv, cur + 1, dx + w, 0, 2);
@@ -731,7 +827,7 @@ final class PdfPane extends FrameLayout {
         gridView.setOnItemClickListener((p, v, i, id) -> { closeGrid(); goPage(i); });
         col.addView(gridView, new LinearLayout.LayoutParams(-1, 0, 1));
         grid.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        grid.setPadding(0, c.insets.top, 0, c.insets.bottom);
+        grid.setPadding(0, insT, 0, insB);
         addView(grid, new FrameLayout.LayoutParams(-1, -1));
         gridView.setSelection(current);
         if (!chrome) immersive(false);

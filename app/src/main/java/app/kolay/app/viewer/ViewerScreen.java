@@ -64,7 +64,7 @@ final class ViewerScreen extends Screen {
 
     @Override public void onInsets() {
         if (page == null) return;
-        if (pdf != null) { page.setPadding(c.insets.left, 0, c.insets.right, 0); pdf.insets(c.insets.top, c.insets.bottom); }
+        if (pdf != null) page.setPadding(0, 0, 0, 0);   // the pane pads itself by the bar sizes, shown or hidden (PdfPane.onInsets)
         else page.setPadding(c.insets.left, c.insets.top, c.insets.right, c.insets.bottom);
     }
 
