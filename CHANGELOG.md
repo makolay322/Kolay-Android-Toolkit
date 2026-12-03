@@ -8,6 +8,8 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 - Eski yayın notları sadeleştirildi.
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
+### Yeni — Desk'e gönder (1.048)
+- Sonuç ekranında **Desk'e gönder**: metin tek dokunuşla Desk sunucusuna not olarak kaydedilir (kaynak `APK`). Ayarlar → DESK: adres (varsayılan `https://desk.000329.xyz`) ve parola (Keystore'la şifreli, depoda/APK'da yok). Yalnızca HTTPS; yanlış parola (401) bir kez denenir, parola değişene kadar tekrar denenmez (sunucu 5 yanlış denemede IP'yi engeller). Yalnızca kullanıcı düğmeye basınca ağa çıkar. Cihazda denenmedi (sahte sunucuyla JVM sınaması yapıldı).
 Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `versionCode` artmaya devam eder; 1.033 kurulu telefonlar 1.001'i normal güncelleme olarak alır. Eski Release'ler silindi.
 ### Yeni — PDF okuyucu
 - **Tam ekran okuma:** Sayfaya tek dokunuş üst ve alt çubuğu (sistem çubuklarıyla birlikte) gizler/gösterir; kaydırmaya başlayınca kendiliğinden gizlenir. Çift dokunuşla yakınlaştırma aynen çalışır.
