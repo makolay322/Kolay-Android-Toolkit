@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.text.InputType;
 import android.view.*;
 import android.widget.*;
+import app.kolay.app.tools.desk.DeskClient;
 import app.kolay.app.ui.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,10 +13,12 @@ import java.util.List;
 /** API key, update status and about. */
 public final class SettingsScreen extends Screen {
     public static final String LLM_SECRET = "llm";
+    public static final String DESK_URL = "desk_url", DESK_PASS = "desk_pw", DESK_BAD = "desk_bad";
 
     private final List<View> entrance = new ArrayList<>();
     private TextView keyState, updateState, checkBtn;
-    private EditText key;
+    private EditText key, deskUrl, deskPw;
+    private TextView deskState;
     private LinearLayout updateBox;
 
     @Override public View create() {
@@ -53,6 +56,35 @@ public final class SettingsScreen extends Screen {
         btns.addView(clear, Ui.lp(c.dp(96), c.dp(Ui.H_GHOST)));
         k.addView(btns, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
         col.addView(k);
+
+        // ---- Desk ----
+        col.addView(section("DESK", false));
+        LinearLayout dk = card();
+        deskState = Ui.text(c, deskLabel(), 13, p.muted, 500);
+        dk.addView(row(Icon.Kind.SEND, "Desk'e gönder", null, deskState));
+        deskUrl = Ui.input(c, "Desk adresi", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        deskUrl.setText(deskUrlValue());
+        dk.addView(deskUrl, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
+        deskPw = Ui.input(c, "Desk parolası (yeni parola yaz)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        dk.addView(deskPw, Ui.lp(-1, -2, 0, c.dp(10), 0, 0));
+        TextView dnote = Ui.text(c, "Yalnızca HTTPS. Parola bu cihazda şifreli saklanır. Yanlış parolayla art arda denenirse sunucu seni engeller; bu yüzden yanlış parola bir kez denenir, düzeltene kadar tekrar denenmez.", 12, p.muted, 400);
+        dnote.setLineSpacing(0, 1.15f);
+        dk.addView(dnote, Ui.lp(-1, -2, 0, c.dp(10), 0, 0));
+        TextView dsave = Ui.button(c, "Kaydet", Ui.Style.PRIMARY, Icon.Kind.CHECK);
+        TextView dclear = Ui.button(c, "Sil", Ui.Style.TONAL, null);
+        dsave.setOnClickListener(v -> saveDesk());
+        dclear.setOnClickListener(v -> {
+            c.host.setSecret(DESK_PASS, ""); c.host.setSecret(DESK_URL, ""); c.host.setSecret(DESK_BAD, "");
+            deskPw.setText(""); deskUrl.setText(deskUrlValue()); Ui.swapText(deskState, deskLabel());
+            Ui.haptic(v, HapticFeedbackConstants.CONFIRM);
+        });
+        LinearLayout dbtns = new LinearLayout(c.a);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, c.dp(Ui.H_GHOST), 1);
+        dl.setMarginEnd(c.dp(Ui.GAP));
+        dbtns.addView(dsave, dl);
+        dbtns.addView(dclear, Ui.lp(c.dp(96), c.dp(Ui.H_GHOST)));
+        dk.addView(dbtns, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
+        col.addView(dk);
 
         // ---- updates ----
         col.addView(section("GÜNCELLEME", false));
@@ -130,6 +162,24 @@ public final class SettingsScreen extends Screen {
     }
 
     private String keyLabel() { return c.host.secret(LLM_SECRET).isEmpty() ? "Ayarlanmadı" : "Kayıtlı"; }
+
+    private String deskUrlValue() { String u = c.host.secret(DESK_URL); return u.isEmpty() ? DeskClient.DEFAULT_URL : u; }
+    private String deskLabel() { return c.host.secret(DESK_PASS).isEmpty() ? "Parola yok" : "Kayıtlı"; }
+
+    private void saveDesk() {
+        String url = DeskClient.normalize(deskUrl.getText().toString());
+        if (url == null) { Ui.toastLong(c, "Adres geçerli bir https:// adresi olmalı"); return; }
+        String pw = deskPw.getText().toString();
+        try {
+            c.host.setSecret(DESK_URL, url.equals(DeskClient.DEFAULT_URL) ? "" : url);
+            if (!pw.trim().isEmpty()) c.host.setSecret(DESK_PASS, pw);   // blank = keep the stored password
+            c.host.setSecret(DESK_BAD, "");   // a changed password/address may be tried again
+            deskPw.setText(""); deskUrl.setText(url);
+            Ui.swapText(deskState, deskLabel());
+            Ui.haptic(deskPw, HapticFeedbackConstants.CONFIRM);
+            Ui.toast(c, "Kaydedildi");
+        } catch (Exception e) { Ui.toastLong(c, e.getMessage()); }
+    }
 
     private void saveKey() {
         String s = key.getText().toString().trim();
