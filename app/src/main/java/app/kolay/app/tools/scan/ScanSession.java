@@ -157,17 +157,23 @@ public final class ScanSession {
      */
     private void detect(Page p, float[] hint, boolean imported) {
         float[] q = null;
+        boolean wide = false;
         try {
             Bitmap b = Imaging.decode(p.file, DETECT_PX);
-            try { QuadDetector d = new QuadDetector(); q = imported ? d.detectImport(b) : d.detectStill(b, hint); } finally { b.recycle(); }
+            try {
+                QuadDetector d = new QuadDetector(); q = imported ? d.detectImport(b) : d.detectStill(b, hint);
+                wide = Imaging.landscape(q != null ? q : p.quad, b.getWidth(), b.getHeight());
+            } finally { b.recycle(); }
         } catch (Exception | OutOfMemoryError e) {
             c.ui.post(() -> markBroken(p));
             return;
         }
         final float[] found = q;
+        final boolean landscape = wide;
         c.ui.post(() -> {
             if (destroyed) return;
             if (found != null) p.quad = found;
+            if (landscape) p.rotation = 90;   // scans always start upright (portrait); turning is the user's call afterwards
             p.ready = true;
             p.version++;
             render(p);
