@@ -16,7 +16,7 @@ import org.json.JSONObject;
 
 /**
  * "Desk": sign in with an address and password typed by the user (nothing is built in), open Desk in the in-app browser, and
- * add / list / copy / delete notes. Tap a note = copy, long press = open / delete.
+ * add / list / copy notes. Tap a note = copy, long press = open.
  */
 public final class DeskScreen extends Screen {
     private DeskSession ds;
@@ -105,11 +105,6 @@ public final class DeskScreen extends Screen {
         list = new LinearLayout(c.a);
         list.setOrientation(LinearLayout.VERTICAL);
         col.addView(list, Ui.lp(-1, -2));
-        TextView out = Ui.button(c, "Çıkış yap (adres ve parolayı sil)", Ui.Style.GHOST, null);
-        out.setOnClickListener(v -> Sheet.confirm(c, "Çıkış yap", "Bu cihazdaki Desk adresi, parolası ve oturumu silinir.", "Çıkış yap", true, () -> {
-            ds.signOut(); list = null; show();
-        }));
-        col.addView(out, Ui.lp(-1, c.dp(Ui.H_GHOST), 0, c.dp(16), 0, 0));
         ScrollView sv = new ScrollView(c.a);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(col);
@@ -145,7 +140,7 @@ public final class DeskScreen extends Screen {
                 if (list == null || !list.isAttachedToWindow()) return;
                 list.removeAllViews();
                 if (!ok) { status.setText(r.status == DeskClient.Status.OK ? "Yanıt okunamadı" : DeskSession.describe(r)); return; }
-                status.setText(notes.isEmpty() ? "Henüz not yok" : notes.size() + " not · dokun: kopyala · uzun bas: aç / sil");
+                status.setText(notes.isEmpty() ? "Henüz not yok" : notes.size() + " not · dokun: kopyala · uzun bas: aç");
                 for (String[] n : notes) list.addView(noteRow(n), Ui.lp(-1, -2, 0, 0, 0, c.dp(10)));
             });
         });
@@ -183,10 +178,7 @@ public final class DeskScreen extends Screen {
     }
 
     private void noteMenu(String[] n) {
-        Sheet.menu(c, n[1].isEmpty() ? "Not" : n[1], new String[]{"Aç", "Sil"}, new Icon.Kind[]{Icon.Kind.DOC, Icon.Kind.TRASH}, i -> {
-            if (i == 0) Sheet.info(c, n[1].isEmpty() ? "Not" : n[1], n[2]);
-            else Sheet.confirm(c, "Notu sil", "Bu not Desk'ten silinir.", "Sil", true, () -> run(() -> ds.delete(n[0]), "Silindi"));
-        });
+        Sheet.info(c, n[1].isEmpty() ? "Not" : n[1], n[2]);
     }
 
     private void addNote() {

@@ -3,6 +3,7 @@ package app.kolay.app.tools.scan;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -50,8 +51,10 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
     private ImageView torchIcon;
     private View dim;
     private Overlay overlay;
-    private OrientationEventListener orient;
-    private int deviceRotation;
+    /** The capture screen is locked to portrait, so the phone is always upright: stills are saved upright, never turned. */
+    private static final int DEVICE_ROTATION = 0;
+    private int origOrient = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+    private boolean locked;
     private boolean shown, asked, away, autoOn, armed = true;
     private long steadySince, movedAt, lastShot;     // steadySince: start of the current still stretch of the corners, 0 = none
     private float[] smooth, shotQuad, pendingHint;   // smooth: the stabiliser's shown outline (its array) or null
@@ -256,6 +259,7 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
 
     @Override public void onShown() {
         shown = true;
+        lockPortrait();
         s.onChange = this::refresh;
         ensureCamera();
     }
@@ -266,18 +270,31 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
 
     @Override public void onReturn() {
         away = false;
+        lockPortrait();
         s.onChange = this::refresh;
         refresh();
         ensureCamera();
     }
 
-    @Override public void onDestroy() { release(); }
+    @Override public void onDestroy() { release(); unlockOrientation(); }
+
+    private void lockPortrait() {
+        if (locked) return;
+        origOrient = c.a.getRequestedOrientation();
+        c.a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        locked = true;
+    }
+
+    private void unlockOrientation() {
+        if (!locked) return;
+        locked = false;
+        c.a.setRequestedOrientation(origOrient);
+    }
 
     /** Camera, torch, orientation sensor off. */
     private void release() {
         cam.stop();
         paintTorch(false);
-        if (orient != null) orient.disable();
         if (gyro != null) sensors.unregisterListener(gyroListener);
         stab.reset(); smooth = null; shooting = false; steadySince = 0;
         overlay.invalidate();
@@ -290,13 +307,6 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
         if (granted()) {
             statePanel.setVisibility(View.GONE);
             cameraCard.setVisibility(View.VISIBLE);
-            if (orient == null) orient = new OrientationEventListener(c.a) {
-                @Override public void onOrientationChanged(int o) {
-                    if (o == ORIENTATION_UNKNOWN) return;
-                    deviceRotation = ((o + 45) / 90 * 90) % 360;
-                }
-            };
-            if (orient.canDetectOrientation()) orient.enable();
             if (gyro != null) sensors.registerListener(gyroListener, gyro, SensorManager.SENSOR_DELAY_UI);
             hint.setText("Sayfa aranıyor…");
             cam.start();
@@ -362,12 +372,12 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
 
     private void shoot(boolean auto) {
         if (shooting || cameraCard.getVisibility() != View.VISIBLE) return;
-        if (!cam.capture(deviceRotation)) { if (!auto) Ui.toast(c, "Kamera hazır değil"); return; }
+        if (!cam.capture(DEVICE_ROTATION)) { if (!auto) Ui.toast(c, "Kamera hazır değil"); return; }
         shooting = true;
         armed = false;
         lastShot = SystemClock.uptimeMillis();
         // the still is turned by the phone's rotation relative to the (portrait) preview; turn the live outline along
-        pendingHint = cam.toStill(smooth, deviceRotation);
+        pendingHint = cam.toStill(smooth, DEVICE_ROTATION);
         shotQuad = smooth == null ? null : smooth.clone();
         hint.setText("Çekiliyor…");
         Ui.haptic(overlay, HapticFeedbackConstants.VIRTUAL_KEY);
@@ -407,6 +417,7 @@ final class CameraScreen extends Screen implements DocCamera.Listener {
     private void openPages() {
         if (s.pages.isEmpty()) return;
         leaveForChild();
+        unlockOrientation();
         c.nav.push(new PagesScreen(s));
     }
 
