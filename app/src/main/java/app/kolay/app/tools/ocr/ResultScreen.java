@@ -3,6 +3,7 @@ package app.kolay.app.tools.ocr;
 import app.kolay.app.screens.SettingsScreen;
 import app.kolay.app.tools.Llm;
 import app.kolay.app.tools.desk.DeskClient;
+import app.kolay.app.tools.desk.DeskSession;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -133,48 +134,24 @@ final class ResultScreen extends Screen {
         });
     }
 
-    /** One tap: log in to Desk (if needed) and save the shown text as a note. Wrong password: one attempt, then blocked until it is changed. */
+    /** One tap: save the shown text as a Desk note. Address and password come from the Desk tile; a wrong password is tried once only. */
     private void sendToDesk() {
         if (sending) return;
-        String pw = c.host.secret(SettingsScreen.DESK_PASS);
-        if (pw.isEmpty()) { Ui.toastLong(c, "Önce Ayarlar'dan Desk parolasını gir"); return; }
-        String base = DeskClient.normalize(c.host.secret(SettingsScreen.DESK_URL));
-        if (base == null) { Ui.toastLong(c, "Desk adresi geçersiz, ayarlardan düzelt"); return; }
-        String bad = sha(base + "\n" + pw);
-        if (!bad.isEmpty() && bad.equals(c.host.secret(SettingsScreen.DESK_BAD))) { Ui.toastLong(c, "Parola yanlış, ayarlardan düzelt"); return; }
+        final DeskSession ds = new DeskSession(c.host);
+        if (!ds.configured()) { Ui.toastLong(c, DeskSession.describe(DeskClient.Status.NO_CONFIG, 0)); return; }
         final String body = text;
         final String title = (general ? "Metin" : "Tıbbi rapor") + " " + new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.US).format(new java.util.Date());
         sending = true; desk.setEnabled(false); desk.setText("Gönderiliyor…");
         c.io.execute(() -> {
-            DeskClient.Result r = DeskClient.send(base, pw, title, body, "APK");
+            DeskClient.Result r = ds.add(title, body, "APK");
             c.ui.post(() -> {
                 sending = false;
-                if (r.status == DeskClient.Status.BAD_PASSWORD) c.host.setSecret(SettingsScreen.DESK_BAD, bad);
                 if (!desk.isAttachedToWindow()) return;
                 desk.setEnabled(true); desk.setText("Desk'e gönder");
                 if (r.status == DeskClient.Status.OK) { Ui.haptic(desk, HapticFeedbackConstants.CONFIRM); Ui.toast(c, "Desk'e kaydedildi"); }
-                else Ui.toastLong(c, deskError(r));
+                else Ui.toastLong(c, DeskSession.describe(r));
             });
         });
-    }
-
-    private static String deskError(DeskClient.Result r) {
-        switch (r.status) {
-            case BAD_PASSWORD: return "Parola yanlış, ayarlardan düzelt";
-            case BLOCKED: return "Çok fazla deneme/ban, bekle";
-            case SESSION: return "Oturum açılamadı, tekrar dene";
-            case NETWORK: return "Ağ hatası: Desk'e ulaşılamadı";
-            case REJECTED: return "Desk metni kabul etmedi";
-            case TOO_LARGE: return "Desk not sınırına ulaştı";
-            default: return "Desk hatası (HTTP " + r.http + ")";
-        }
-    }
-
-    private static String sha(String s) {
-        try {
-            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder b = new StringBuilder(); for (byte x : d) b.append(String.format("%02x", x)); return b.toString();
-        } catch (Exception e) { return ""; }
     }
 
     private void copy() {
