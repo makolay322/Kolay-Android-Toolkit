@@ -33,11 +33,6 @@ public final class DeskSession {
         return r;
     }
 
-    /** Forget address, password and session on this device. */
-    public synchronized void signOut() {
-        host.setSecret(URL, ""); host.setSecret(PASS, ""); host.setSecret(COOKIE, ""); host.setSecret(BAD, "");
-    }
-
     /** @return a working {@code gd_s=...} cookie (logging in if needed), or null with {@code err[0]} set. */
     public synchronized String cookie(DeskClient.Status[] err) {
         String ck = host.secret(COOKIE);
@@ -64,8 +59,6 @@ public final class DeskSession {
     }
 
     public DeskClient.Result list() { return call("notes/list", "{}"); }
-
-    public DeskClient.Result delete(String id) { return call("notes/delete", "{\"id\":" + DeskClient.q(id) + "}"); }
 
     private String relogin(DeskClient.Status[] err) {
         String base = url(), pw = host.secret(PASS);

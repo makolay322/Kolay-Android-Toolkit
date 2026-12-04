@@ -61,6 +61,13 @@ public final class Imaging {
         return out;
     }
 
+    /** True when the straightened page (quad of an {@code sw} x {@code sh} picture) is wider than tall. */
+    public static boolean landscape(float[] quadN, int sw, int sh) {
+        float[] q = new float[8];
+        for (int i = 0; i < 8; i += 2) { q[i] = quadN[i] * sw; q[i + 1] = quadN[i + 1] * sh; }
+        return Math.max(dist(q, 0, 2), dist(q, 6, 4)) > Math.max(dist(q, 0, 6), dist(q, 2, 4));
+    }
+
     /** Clockwise rotation by a multiple of 90°; returns {@code b} itself for 0, otherwise a new bitmap ({@code b} untouched). */
     public static Bitmap rotate(Bitmap b, int deg) {
         deg = ((deg % 360) + 360) % 360;
