@@ -23,7 +23,7 @@ import java.util.Locale;
 public final class HomeScreen extends Screen {
     private static final Locale TR = new Locale("tr", "TR");
     /** Tone index (Palette.tone) of each home group; a group's tool rows continue from there. */
-    private static final int T_DOCS = 0, T_FAITH = 2, T_TOOLS = 3, T_DESK = 1, T_FILES = 5;
+    private static final int T_DOCS = 0, T_FAITH = 2, T_TOOLS = 3, T_FILES = 5;
 
     private final List<View> entrance = new ArrayList<>();
     private FrameLayout hero;
@@ -52,9 +52,8 @@ public final class HomeScreen extends Screen {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(c.dp(Ui.GUTTER), 0, c.dp(Ui.GUTTER), 0);
         View[] cards = {
-            card("Belgeler", "Kamera · galeri · Wi-Fi · PDF düzenle", Icon.Kind.DOCSCAN, T_DOCS, () -> c.nav.push(new DocsScreen())),
+            card("Belgeler", "Kamera · galeri · Wi-Fi · PDF · Desk", Icon.Kind.DOCSCAN, T_DOCS, () -> c.nav.push(new DocsScreen())),
             card("Dini", "Vakitler · kıble · cuma · helal", Icon.Kind.CRESCENT, T_FAITH, () -> group("Dini", "Vakitler, kıble, cuma, helal", Tools.FAITH, T_FAITH)),
-            card("Desk", "Notlar · web arayüzü", Icon.Kind.PASTE, T_DESK, () -> c.nav.push(new app.kolay.app.tools.desk.DeskScreen())),
             card("Araçlar", "QR · sıkıştır · YouTube · uygulamalar", Icon.Kind.APPS, T_TOOLS, () -> group("Araçlar", "Küçük yardımcılar", Tools.UTILITIES, T_TOOLS)),
             card(Tools.FILES.title(), Tools.FILES.subtitle(), Tools.FILES.icon(), T_FILES, () -> c.nav.push(Tools.FILES.open(c))),
         };

@@ -47,6 +47,7 @@ public final class DocsScreen extends Screen {
         rows.add(Ui.navRow(c, Icon.Kind.IMAGE, "Galeri", "Fotoğraflardan sayfa seç", 1, this::gallery));
         rows.add(Ui.navRow(c, Icon.Kind.NETSCAN, "Wi-Fi tarayıcı", "Ağdaki tarayıcıdan tara", 2, () -> c.nav.push(new DevicesScreen(s))));
         rows.add(Ui.navRow(c, Icon.Kind.EDIT, "PDF düzenle", "Sayfaları sırala, döndür, sil, birleştir", 3, this::pickPdf));
+        rows.add(Ui.navRow(c, Icon.Kind.PASTE, "Desk", "Notlar · web arayüzü", 4, () -> c.nav.push(new app.kolay.app.tools.desk.DeskScreen())));
         for (View r : rows) { r.setAlpha(0f); col.addView(r, Ui.lp(-1, c.dp(76), 0, 0, 0, c.dp(12))); }
         ScrollView sv = new ScrollView(c.a);
         sv.setVerticalScrollBarEnabled(false);

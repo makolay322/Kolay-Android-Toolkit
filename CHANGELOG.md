@@ -9,7 +9,7 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
 ### Yeni — Desk karosu
-- Ana sayfada **Belgeler**'in altında **Desk** karosu: Desk adresini ve parolayı **sen girersin** (uygulamada hazır adres/parola yok; ikisi de Keystore'la şifreli, yalnızca bu cihazda). Giriş sonrası notları ekle / listele / sil (dokun: kopyala, uzun bas: aç / sil) ve Desk'i uygulama içinde aç (oturum açık gelir).
+- **Desk** artık ana sayfada ayrı karo değil, **Belgeler**'in içinde bir satır (davranışı aynı): Desk adresini ve parolayı **sen girersin** (uygulamada hazır adres/parola yok; ikisi de Keystore'la şifreli, yalnızca bu cihazda). Giriş sonrası notları ekle / listele / sil (dokun: kopyala, uzun bas: aç / sil) ve Desk'i uygulama içinde aç (oturum açık gelir).
 - Sonuç ekranındaki **Desk'e gönder** aynı adres/parolayı kullanır. Yalnızca HTTPS. Yanlış parola bir kez denenir, değiştirilene kadar tekrar denenmez; süresi dolan oturumda tek yeniden giriş yapılır. Cihazda denenmedi (sahte sunucuyla JVM sınaması).
 Görünen sürüm adı 1.033'ten sonra **1.001**'den yeniden başladı. Dahili `versionCode` artmaya devam eder; 1.033 kurulu telefonlar 1.001'i normal güncelleme olarak alır. Eski Release'ler silindi.
 ### Yeni — PDF okuyucu
