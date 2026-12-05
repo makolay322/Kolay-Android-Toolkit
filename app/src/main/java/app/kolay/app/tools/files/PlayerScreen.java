@@ -65,6 +65,7 @@ import java.util.Map;
  * Gestures: tap = controls, double tap left/right = ∓10 s, horizontal drag = seek, vertical drag left = brightness (this window only),
  * right = media volume. The position is remembered per file (hashed key, see {@link #remember}); a same-name {@code .srt} next to the
  * video is loaded as a timed-text track. A file the phone cannot play ends in an error page with "Birlikte aç".
+ * Audio files use the same screen ({@link #audio}): a music card instead of the picture, controls stay on screen, no subtitles.
  */
 final class PlayerScreen extends Screen {
     private static final String[] SPEED_LABELS = {"0,5×", "0,75×", "1× (normal)", "1,25×", "1,5×", "1,75×", "2×"};
@@ -79,6 +80,8 @@ final class PlayerScreen extends Screen {
     private final FileSource src;
     private final FileItem it;
     private final boolean remote;
+    /** An audio file (no picture): music card in the middle, controls do not hide. */
+    private final boolean audio;
     private final Uri streamUri;   // Samba only
     private final String resumeKey;
 
@@ -120,12 +123,13 @@ final class PlayerScreen extends Screen {
     PlayerScreen(FileSource src, FileItem it) {
         this.src = src; this.it = it;
         remote = src instanceof SmbSource;
+        audio = Files.mime(it.name).startsWith("audio/");
         streamUri = remote ? ShareProvider.stream((SmbSource) src, it.path, it.name, it.size) : null;
         resumeKey = hash(remote ? "s:" + ((SmbSource) src).server.id + ":" + it.path : "f:" + it.path);
     }
 
     /** True for files the player takes on a tap (by type; whether the phone can decode it shows only when it is opened). */
-    static boolean canPlay(String name) { return Files.mime(name).startsWith("video/"); }
+    static boolean canPlay(String name) { String m = Files.mime(name); return m.startsWith("video/") || m.startsWith("audio/"); }
 
     // ------------------------------------------------------------ views
 
@@ -159,6 +163,7 @@ final class PlayerScreen extends Screen {
         subs.setShadowLayer(c.dp(3), 0, c.dp(1), c.p.video);
         subs.setLineSpacing(0, 1.15f);
         page.addView(subs, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        if (audio) page.addView(musicCard(), new FrameLayout.LayoutParams(-1, -1));
 
         View touch = new View(c.a);
         GestureDetector gd = new GestureDetector(c.a, new Gestures());
@@ -198,7 +203,7 @@ final class PlayerScreen extends Screen {
         c.a.registerReceiver(noisy, f);   // protected system broadcast: no exported flag needed
 
         immersive(true);
-        loadSidecar();
+        if (!audio) loadSidecar();
         open(-1);
         return page;
     }
@@ -222,7 +227,7 @@ final class PlayerScreen extends Screen {
         speedBtn.setContentDescription("Oynatma hızı");
         speedBtn.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); chooseSpeed(); });
         top.addView(speedBtn, new LinearLayout.LayoutParams(-2, c.dp(44)));
-        top.addView(roundButton(Icon.Kind.ASPECT, "Görüntü oranı", 44, this::cycleAspect));
+        if (!audio) top.addView(roundButton(Icon.Kind.ASPECT, "Görüntü oranı", 44, this::cycleAspect));
         controls.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
         LinearLayout mid = new LinearLayout(c.a);
@@ -257,6 +262,17 @@ final class PlayerScreen extends Screen {
         bottom.addView(total, Ui.lp(-2, -2, 0, 0, c.dp(12), 0));
         controls.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         controls.setVisibility(View.GONE);
+    }
+
+    /** Audio: a soft disc with a music mark behind the play button (the mark shows when the controls are hidden); the name is in the top bar, which stays. */
+    private View musicCard() {
+        FrameLayout card = new FrameLayout(c.a);
+        FrameLayout disc = new FrameLayout(c.a);
+        disc.setBackground(Ui.oval(alpha(c.p.onVideo, 0x1A)));
+        disc.addView(Ui.icon(c, Icon.Kind.MUSIC, alpha(c.p.onVideo, 0xB3), 56), new FrameLayout.LayoutParams(c.dp(56), c.dp(56), Gravity.CENTER));
+        card.addView(disc, new FrameLayout.LayoutParams(c.dp(168), c.dp(168), Gravity.CENTER));
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return card;
     }
 
     private FrameLayout roundButton(Icon.Kind k, String desc, int sizeDp, Runnable r) {
@@ -427,7 +443,8 @@ final class PlayerScreen extends Screen {
     private static void closeQuietly(ParcelFileDescriptor fd) { if (fd != null) try { fd.close(); } catch (IOException ignored) { } }
 
     private AudioAttributes attrs() {
-        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build();
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(audio ? AudioAttributes.CONTENT_TYPE_MUSIC : AudioAttributes.CONTENT_TYPE_MOVIE).build();
     }
 
     private void prepared() {
@@ -436,8 +453,8 @@ final class PlayerScreen extends Screen {
         MediaPlayer.TrackInfo[] ti = tracks();
         if (ti.length > 0) {
             for (MediaPlayer.TrackInfo t : ti) if (t.getTrackType() == MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_VIDEO) hasVideo = true;
-            if (!hasVideo) { fail(false); return; }   // audio only, or no video stream the phone understands
-        } else hasVideo = true;                       // no track list: let the video size / errors decide
+            if (!hasVideo && !audio) { fail(false); return; }   // audio only, or no video stream the phone understands
+        } else hasVideo = !audio;                               // no track list: let the video size / errors decide
         seek.setMax((int) Math.min(Integer.MAX_VALUE, duration));
         seek.setEnabled(duration > 0);
         total.setText(time(duration));
@@ -513,7 +530,7 @@ final class PlayerScreen extends Screen {
         Runnable retry = () -> open(lastPos);
         LinearLayout st = network
             ? Ui.state(c, Icon.Kind.REFRESH, "Bağlantı kesildi", "Sunucudan okunamadı (Wi-Fi ya da sunucu). Bağlantı düzelince kaldığın yerden sürdürebilirsin.", "Tekrar dene", retry)
-            : Ui.state(c, Icon.Kind.PLAY, "Bu video Kolay'da oynatılamıyor",
+            : Ui.state(c, audio ? Icon.Kind.MUSIC : Icon.Kind.PLAY, audio ? "Bu ses dosyası Kolay'da çalınamıyor" : "Bu video Kolay'da oynatılamıyor",
                 "Telefonun kendi çözücüleri bu biçimi (görüntü ya da ses kodlamasını) desteklemiyor olabilir. Başka bir uygulamayla açmayı dene.", "Birlikte aç", with);
         TextView alt = Ui.button(c, network ? "Birlikte aç" : "Tekrar dene", Ui.Style.GHOST, null);
         alt.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); (network ? with : retry).run(); });
@@ -644,7 +661,7 @@ final class PlayerScreen extends Screen {
 
     private void scheduleHide() {
         c.ui.removeCallbacks(hide);
-        if (playing && !dragging) c.ui.postDelayed(hide, HIDE_MS);
+        if (playing && !dragging && !audio) c.ui.postDelayed(hide, HIDE_MS);
     }
 
     private void lock() {

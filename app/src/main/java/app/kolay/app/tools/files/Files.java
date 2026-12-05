@@ -186,13 +186,18 @@ final class Files {
     // ------------------------------------------------------------ open / share
 
     /** Tap on a file: videos play in Kolay's player, documents the built-in viewer can show open there, everything else through the system chooser. */
-    static void open(Ctx c, FileSource src, FileItem it) { open(c, src, it, false); }
+    static void open(Ctx c, FileSource src, FileItem it) { open(c, src, it, null, false); }
+
+    /** Like {@link #open(Ctx, FileSource, FileItem)}; {@code siblings} (the folder as shown) lets the picture viewer swipe to the neighbours. */
+    static void open(Ctx c, FileSource src, FileItem it, List<FileItem> siblings) { open(c, src, it, siblings, false); }
 
     /** "Birlikte aç": always the system chooser. */
-    static void openWith(Ctx c, FileSource src, FileItem it) { open(c, src, it, true); }
+    static void openWith(Ctx c, FileSource src, FileItem it) { open(c, src, it, null, true); }
 
-    private static void open(Ctx c, FileSource src, FileItem it, boolean chooser) {
+    /** Pictures, video and audio open in Kolay itself (Samba ones streamed / cached, no "download first"); documents in the viewer. */
+    private static void open(Ctx c, FileSource src, FileItem it, List<FileItem> siblings, boolean chooser) {
         if (!chooser && PlayerScreen.canPlay(it.name)) { c.nav.push(new PlayerScreen(src, it)); return; }
+        if (!chooser && ImageScreen.canShow(it.name)) { c.nav.push(new ImageScreen(src, it, siblings)); return; }
         if (src instanceof SmbSource) openRemote(c, (SmbSource) src, it, chooser);
         else show(c, it.path, it.name, chooser);
     }
