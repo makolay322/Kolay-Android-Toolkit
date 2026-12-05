@@ -8,6 +8,11 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 - Eski yayın notları sadeleştirildi.
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
+### Yeni — 1.052
+- **Üç tema** (Ayarlar → Tema; seçim kalıcı): **Takımyıldız** (gece moru, varsayılan), **Sıcak gece** (sıcak koyu + turuncu), **Kağıt atlas** (açık kâğıt, serif başlıklar). Renkler ortak UI kitinin `tema/tema.css` değerlerinden; duvar kâğıdı rengi artık kullanılmaz, sistemin açık/koyu ayarı yerine seçilen tema geçerlidir. Tema değişince sayfa yeniden kurulur ve Ayarlar açık kalır.
+- **Yerleşik resim görüntüleyici:** Dosyalar'da (telefon ya da Samba) resme dokununca Kolay'da açılır: iki parmakla/çift dokunuşla yakınlaştırma, sürükleme, normal boyutta yana kaydırarak aynı klasördeki önceki/sonraki resim, hareketli GIF/WebP. Samba resmi önbelleğe (`cache/img-view/`) geçici kopyalanır; sonraki resimde ve sayfa kapanınca silinir. Açılamazsa "Birlikte aç".
+- **Ses dosyaları** artık yerleşik oynatıcıda çalar (Samba'dan indirmeden akış, ileri/geri sarma, kaldığın yerden devam); video oynatıcı aynı.
+- Diğer türler değişmedi (belgeler görüntüleyicide, gerisi "Birlikte aç"). Cihazda denenmedi (derleme + lint 0 hata).
 ### Değişti — 1.051
 - **Desk notları:** "Çıkış yap" ve "Sil" düğmeleri kaldırıldı (not silme ve Desk oturumunu kapatma artık uygulamada yok; web arayüzünden yapılır). Uzun basış notu doğrudan açar.
 - **Belge tarama her zaman dikey:** Kamera ekranı dikeye kilitlenir ve çekim hep dik kaydedilir; kamera ya da galeriden gelen sayfa yataysa dikey başlar. Gerekirse sonradan **Döndür** ile çevrilir. Kenar algılama ve OCR akışı aynı. Cihazda denenmedi.

@@ -1,13 +1,13 @@
 # Arayüz sistemi
 
-Ortak UI kit (`~/.claude/ui-kit`, 2026-11-28) Android'e uyarlandı: Sora başlık, 4'lük ölçek, kit köşe/hareket değerleri, 48 dp dokunma hedefi, tek eğri ailesi (ease-out; ease-in yok), reduced-motion. Kitin web'e özgü kısımları (CSS, palet, NumberFlow) alınmadı. Dinamik duvar kâğıdı vurgusu (API 31+) bilinçli korundu: uygulama ikonuyla aynı renk; sayfa başına tek vurgu = `primary`, kategori tonları yalnız ikon kutularında.
+Ortak UI kit (`~/.claude/ui-kit`, 2026-11-28) Android'e uyarlandı: Sora başlık, 4'lük ölçek, kit köşe/hareket değerleri, 48 dp dokunma hedefi, tek eğri ailesi (ease-out; ease-in yok), reduced-motion. Kitin web'e özgü kısımları (CSS, palet, NumberFlow) alınmadı. Tema seçimi (1.052) dinamik duvar kâğıdı vurgusunun yerini aldı; sayfa başına tek vurgu = `primary`, kategori tonları yalnız ikon kutularında.
 
 Hedef: "yerleşik, cilalı" his — az ama anlamlı hareket, tutarlı boşluk, açık/koyu tema. Her şey `app/src/main/java/app/kolay/app/ui/` altında; ekranlar yalnızca bu parçaları birleştirir.
 
 ## Parçalar
 | Sınıf | Görev |
 |---|---|
-| `Palette` | Renk belirteçleri (açık/koyu). Android 12+'da vurgu ve nötr tonlar sistemin duvar kâğıdı paletinden (`system_accent1/2/3`, `system_neutral1/2`; uygulama ikonuyla aynı kaynak) gelir, öncesinde (API 29-30) ortak UI kit'in portal teması: sıcak nötrler + Claude turuncusu (#D97757 koyu / #B04F2C açık), hero degradesi turuncu → gece moru; açık temada her durak beyaz yazıyla ≥ 4.5:1. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema veya duvar kâğıdı değişince etkinlik yeniden kurulur. |
+| `Palette` | Renk belirteçleri. Değerler Ayarlar'da seçilen temadan (`Theme`: Takımyıldız — gece moru, varsayılan; Sıcak gece — sıcak koyu + turuncu; Kağıt atlas — açık kâğıt, serif başlık) gelir; kaynak ortak UI kit `tema/tema.css`. Seçim `ui` tercihlerinde (`tema`); `MainActivity` sistemin gece kipini temaya göre zorlar, böylece platform parçaları da uyar. Duvar kâğıdı rengi kullanılmaz. Ayrıca sabit **kategori tonları** (`Tone`: mavi, mor, yeşil, kehribar, gül, gök, turkuaz, kırmızı). Tema değişince etkinlik yeniden kurulur. |
 | `Ctx` | `host`, `a` (Activity), `p` (Palette), `nav`, `ui` (Handler), `io` (havuz), `dp()` |
 | `Ui` | Metin/buton/yüzey fabrikaları, dokunma geri bildirimi, ortak hareket eğrileri ve yardımcıları |
 | `Icon` | 24 birimlik ızgarada çizgi ikonlar (path); renk serbest, her boyutta keskin |
