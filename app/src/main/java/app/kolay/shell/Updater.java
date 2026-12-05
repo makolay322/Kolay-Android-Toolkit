@@ -92,19 +92,39 @@ final class Updater {
         t.start();
     }
 
+    static void checkOnLaunchAsync(Context c) {
+        Thread t = new Thread(() -> check(c, false, true), "updater");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
     /** @return a short human-readable result, also stored for the settings screen. */
-    static synchronized String check(Context ctx, boolean force) {
+    static String check(Context ctx, boolean force) {
+        return check(ctx, force, false);
+    }
+
+    private static synchronized String check(Context ctx, boolean force, boolean onLaunch) {
         SharedPreferences p = prefs(ctx);
         long now = System.currentTimeMillis();
-        if (!force && now < p.getLong("next_check", 0)) return status(ctx);
+        if (!force) {
+            if (onLaunch) {
+                if (now - p.getLong("last_check", 0) < Config.LAUNCH_CHECK_INTERVAL_MS) return status(ctx);
+            } else if (now < p.getLong("next_check", 0)) {
+                return status(ctx);
+            }
+        }
         String result;
         try {
             boolean[] waiting = {false};   // a newer version is known but was not downloaded (Wi-Fi only / automatic off)
             result = run(ctx, mayDownload(ctx, force), waiting);
-            p.edit().putLong("next_check", now + (waiting[0] ? Config.RETRY_AFTER_FAIL_MS : Config.CHECK_INTERVAL_MS)).apply();
+            p.edit().putLong("last_check", now)
+                .putLong("next_check", now + (waiting[0] ? Config.RETRY_AFTER_FAIL_MS : Config.CHECK_INTERVAL_MS))
+                .apply();
         } catch (Exception e) {
             result = "Denetim başarısız: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-            p.edit().putLong("next_check", now + Config.RETRY_AFTER_FAIL_MS).apply();
+            p.edit().putLong("last_check", now)
+                .putLong("next_check", now + Config.RETRY_AFTER_FAIL_MS)
+                .apply();
         }
         setStatus(ctx, result);
         return result;

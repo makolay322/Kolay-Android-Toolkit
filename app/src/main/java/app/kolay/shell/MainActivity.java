@@ -53,7 +53,6 @@ public class MainActivity extends Activity {
         if (this instanceof YoutubePopup || this instanceof SaveShare) return;   // the share pages does none of the app's housekeeping
         UpdateJob.schedule(this);
         InstallResultReceiver.clearNotifications(this);
-        Updater.checkAsync(this, false);
         Context app = getApplicationContext();   // the widget follows the wallpaper: repaint whenever the app opens
         new Thread(() -> { try { PrayerWidget.updateAll(app); } catch (Throwable ignored) { } }).start();
     }
@@ -131,6 +130,11 @@ public class MainActivity extends Activity {
     }
 
     // ---- lifecycle forwarding ------------------------------------------------------------------
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (!(this instanceof YoutubePopup || this instanceof SaveShare)) Updater.checkOnLaunchAsync(this);
+    }
 
     @Override protected void onResume() { super.onResume(); foreground = true; ui.onResume(); }
 
