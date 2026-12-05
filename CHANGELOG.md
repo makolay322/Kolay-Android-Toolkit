@@ -8,6 +8,10 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 - Eski yayın notları sadeleştirildi.
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
+### Değişti — 1.053
+- **Açılışta güncelleme denetimi:** Uygulama her açılışta (en az 5 dk aralıkla) `manifest.json` denetimi yapar; arka plandaki 6 saatlik `UpdateJob` döngüsü korunur.
+- **README ve geçmiş temizliği:** `README.md` mevcut özelliklerle (üç tema, yerleşik medya/resim görüntüleyiciler, PDF okuyucu, Tailscale Samba, Desk notları) güncellendi; yerel/özel izler temizlendi.
+
 ### Yeni — 1.052
 - **Üç tema** (Ayarlar → Tema; seçim kalıcı): **Takımyıldız** (gece moru, varsayılan), **Sıcak gece** (sıcak koyu + turuncu), **Kağıt atlas** (açık kâğıt, serif başlıklar). Renkler ortak UI kitinin `tema/tema.css` değerlerinden; duvar kâğıdı rengi artık kullanılmaz, sistemin açık/koyu ayarı yerine seçilen tema geçerlidir. Tema değişince sayfa yeniden kurulur ve Ayarlar açık kalır.
 - **Yerleşik resim görüntüleyici:** Dosyalar'da (telefon ya da Samba) resme dokununca Kolay'da açılır: iki parmakla/çift dokunuşla yakınlaştırma, sürükleme, normal boyutta yana kaydırarak aynı klasördeki önceki/sonraki resim, hareketli GIF/WebP. Samba resmi önbelleğe (`cache/img-view/`) geçici kopyalanır; sonraki resimde ve sayfa kapanınca silinir. Açılamazsa "Birlikte aç".

@@ -16,7 +16,9 @@ jobs:
           java-version: '17'
       - name: Secret scan (patterns that must never be committed)
         run: |
-          if git grep -nIE 'AIza[0-9A-Za-z_-]{35}|-----BEGIN (EC |RSA )?PRIVATE KEY-----|gemini\.key=' -- . ':!.github' ':!SECURITY.md' ':!CLAUDE.md' ':!docs'; then
+          if git ls-files | grep -E '\.(jks|keystore|apk|pem)$'; then
+            echo "::error::binary keystore or apk committed"; exit 1; fi
+          if git grep -nIE 'BEGIN (EC |RSA )?PRIVATE KEY|AIza[0-9A-Za-z_-]{35}|gemini\.key=|/home/[a-z]|/Users/[a-z]|10\.0\.0\.[0-9]' -- . ':!.github' ':!SECURITY.md' ':!CLAUDE.md' ':!docs'; then
             echo "::error::possible secret committed"; exit 1; fi
       - name: Build (debug-signed; no release keys exist in CI)
         run: ./gradlew --no-daemon :app:assembleRelease
