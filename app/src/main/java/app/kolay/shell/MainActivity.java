@@ -31,9 +31,13 @@ public class MainActivity extends Activity {
 
     @Override protected void attachBaseContext(Context base) {
         android.content.res.Configuration cfg = base.getResources().getConfiguration();
-        if (cfg.fontScale > MAX_FONT_SCALE) {
+        // The theme picked in Ayarlar decides day/night (not the system setting), so platform widgets match the app's colors.
+        int night = app.kolay.app.ui.Theme.isDark(base) ? android.content.res.Configuration.UI_MODE_NIGHT_YES : android.content.res.Configuration.UI_MODE_NIGHT_NO;
+        int uiMode = (cfg.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK) | night;
+        if (cfg.fontScale > MAX_FONT_SCALE || uiMode != cfg.uiMode) {
             cfg = new android.content.res.Configuration(cfg);
-            cfg.fontScale = MAX_FONT_SCALE;
+            cfg.fontScale = Math.min(cfg.fontScale, MAX_FONT_SCALE);
+            cfg.uiMode = uiMode;
             base = base.createConfigurationContext(cfg);
         }
         super.attachBaseContext(base);

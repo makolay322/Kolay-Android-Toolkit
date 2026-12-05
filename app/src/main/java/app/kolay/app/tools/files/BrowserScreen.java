@@ -347,7 +347,7 @@ final class BrowserScreen extends Screen {
             if (dirMode()) navigate(it.path); else c.nav.push(new BrowserScreen(it.path));
             return;
         }
-        Files.open(c, src, it);
+        Files.open(c, src, it, shown);
     }
 
     private void toggle(FileItem it) {

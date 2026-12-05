@@ -12,6 +12,8 @@ import java.util.List;
 /** API key, update status and about. */
 public final class SettingsScreen extends Screen {
     public static final String LLM_SECRET = "llm";
+    /** Set before the activity is recreated for a new theme: Entry opens this page again on top of home. */
+    public static boolean reopen;
 
     private final List<View> entrance = new ArrayList<>();
     private TextView keyState, updateState, checkBtn;
@@ -28,8 +30,18 @@ public final class SettingsScreen extends Screen {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(c.dp(Ui.GUTTER), 0, c.dp(Ui.GUTTER), c.dp(32));
 
+        // ---- theme ----
+        col.addView(section("TEMA", true));
+        LinearLayout th = card();
+        String cur = Theme.get(c.a);
+        for (int i = 0; i < Theme.IDS.length; i++) {
+            if (i > 0) th.addView(divider());
+            th.addView(themeRow(Theme.IDS[i], Theme.LABELS[i], THEME_NOTES[i], Theme.IDS[i].equals(cur)));
+        }
+        col.addView(th);
+
         // ---- API key ----
-        col.addView(section("CİLALAMA", true));
+        col.addView(section("CİLALAMA", false));
         LinearLayout k = card();
         keyState = Ui.text(c, keyLabel(), 13, p.muted, 500);
         k.addView(row(Icon.Kind.KEY, "Gemini API anahtarı", null, keyState));
@@ -182,6 +194,47 @@ public final class SettingsScreen extends Screen {
     }
 
     // ---- small building blocks -------------------------------------------------------------
+
+    private static final String[] THEME_NOTES = {"Gece moru (varsayılan)", "Sıcak koyu, turuncu vurgu", "Açık kâğıt, mürekkep yazı"};
+
+    /** One theme choice: a small preview disc in that theme's colors, its name, a check on the current one. Picking another recreates the page. */
+    private LinearLayout themeRow(String id, String title, String sub, boolean on) {
+        Palette tp = Palette.forTheme(id);
+        FrameLayout disc = new FrameLayout(c.a);
+        android.graphics.drawable.GradientDrawable bgd = new android.graphics.drawable.GradientDrawable();
+        bgd.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bgd.setColor(tp.bg);
+        bgd.setStroke(Math.max(1, c.dp(1)), c.p.line);
+        disc.setBackground(bgd);
+        View dot = new View(c.a);
+        dot.setBackground(Ui.oval(tp.primary));
+        disc.addView(dot, new FrameLayout.LayoutParams(c.dp(16), c.dp(16), Gravity.CENTER));
+        LinearLayout r = new LinearLayout(c.a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(c.dp(48));
+        r.addView(disc, new LinearLayout.LayoutParams(c.dp(40), c.dp(40)));
+        LinearLayout t = new LinearLayout(c.a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(Ui.text(c, title, 16, c.p.ink, 700));
+        t.addView(Ui.text(c, sub, 13, c.p.muted, 400), Ui.lp(-2, -2, 0, c.dp(2), 0, 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(c.dp(14)); lp.setMarginEnd(c.dp(8));
+        r.addView(t, lp);
+        View check = Ui.icon(c, Icon.Kind.CHECK, c.p.primary, 22);
+        check.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        r.addView(check, new LinearLayout.LayoutParams(c.dp(22), c.dp(22)));
+        r.setClickable(true);
+        r.setBackground(Ui.ripple(c, 12));
+        r.setContentDescription("Tema: " + title + (on ? ", seçili" : ""));
+        r.setOnClickListener(v -> {
+            if (Theme.get(c.a).equals(id)) return;
+            Ui.haptic(v, HapticFeedbackConstants.CONFIRM);
+            Theme.set(c.a, id);
+            reopen = true;
+            c.a.recreate();
+        });
+        return r;
+    }
 
     /** A settings row with a switch at its end; the whole row (≥ 48 dp) toggles it. */
     private LinearLayout toggleRow(Icon.Kind icon, String title, String sub, Toggle t) {
