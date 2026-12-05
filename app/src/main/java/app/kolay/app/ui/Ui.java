@@ -51,10 +51,11 @@ public final class Ui {
             // The weight goes through the wght axis: Typeface.create(…, weight) would only fake-bold the 400 instance
             // (Android does not pick a variable font's axis from the requested weight).
             Typeface sora = sora(c);
-            if (sora != null) { t.setTypeface(sora); t.setFontVariationSettings("'wght' " + weight); }
+            if (c.p.serifHeads) t.setTypeface(Typeface.create(Typeface.SERIF, weight, false));   // Kağıt atlas: serif headings
+            else if (sora != null) { t.setTypeface(sora); t.setFontVariationSettings("'wght' " + weight); }
             else t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
             t.setFontFeatureSettings("tnum");
-            if (sp >= T_TITLE) t.setLetterSpacing(-0.015f);
+            if (sp >= T_TITLE && !c.p.serifHeads) t.setLetterSpacing(-0.015f);
         } else t.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
         t.setIncludeFontPadding(false);
         return t;
