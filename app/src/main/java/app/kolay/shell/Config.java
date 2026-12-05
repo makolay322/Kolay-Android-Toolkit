@@ -23,6 +23,7 @@ final class Config {
     }
 
     static final long CHECK_INTERVAL_MS = 6L * 3600 * 1000;
+    static final long LAUNCH_CHECK_INTERVAL_MS = 5L * 60 * 1000;
     static final long RETRY_AFTER_FAIL_MS = 30L * 60 * 1000;
     static final long MAX_APK_BYTES = 120L << 20;
 }
