@@ -68,6 +68,11 @@ public final class Nav {
         root.addView(v, root.getChildCount() - snacks());
         bars(next);
         float shift = c.dp(48);
+        if (!Ui.motion()) {   // reduced motion: swap instantly
+            if (prev != null) prev.view.setVisibility(View.GONE);
+            done(next);
+            return;
+        }
         if (prev == null) {
             v.setAlpha(0f);
             v.animate().alpha(1f).setDuration(Ui.D_MED).withEndAction(() -> done(next)).start();
@@ -89,6 +94,11 @@ public final class Nav {
         View gv = gone.view, bv = back.view;
         float shift = c.dp(48);
         bars(back);
+        if (!Ui.motion()) {
+            bv.setVisibility(View.VISIBLE); bv.setAlpha(1f); bv.setTranslationX(0);
+            root.removeView(gv); gone.onDestroy(); back.onReturn(); finish();
+            return true;
+        }
         bv.setVisibility(View.VISIBLE); bv.setAlpha(0f); bv.setTranslationX(-shift * 0.4f);
         bv.animate().alpha(1f).translationX(0).setDuration(Ui.D_SLOW).setInterpolator(Ui.EMPH).start();
         gv.animate().alpha(0f).translationX(shift).setDuration(Ui.D_MED).setInterpolator(Ui.EXIT).withEndAction(() -> {
@@ -122,6 +132,11 @@ public final class Nav {
         View v = next.view;
         root.addView(v, root.getChildCount() - snacks());
         bars(next);
+        if (!Ui.motion()) {
+            if (old != null) { root.removeView(old.view); old.onDestroy(); }
+            done(next);
+            return;
+        }
         v.setAlpha(0f); v.setScaleX(0.97f); v.setScaleY(0.97f);
         v.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(40).setDuration(Ui.D_SLOW).setInterpolator(Ui.EMPH).withEndAction(() -> done(next)).start();
         if (old != null) {

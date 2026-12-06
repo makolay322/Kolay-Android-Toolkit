@@ -113,6 +113,13 @@ final class FilesScreen extends Screen {
         recent = Ui.card(c, c.p.surface, 6);
         col.addView(recent, Ui.lp(-1, -2));
         loadRecent();
+
+        col.addView(Ui.label(c, "DEPOLAMA ARAÇLARI"), Ui.lp(-1, -2, c.dp(4), c.dp(14), 0, c.dp(8)));
+        String root = Environment.getExternalStorageDirectory().getPath();
+        col.addView(Ui.navRow(c, Icon.Kind.LAYERS, "Büyük dosyalar", "10 MB üzeri dosyalarla yer aç", 0, () -> {
+            java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+            c.nav.push(new BrowserScreen("Büyük dosyalar", ctx -> Files.largest(root, 10L << 20, 100, stop), stop));
+        }), Ui.lp(-1, c.dp(68)));
     }
 
     private View volumeCard(Files.Volume v) {
@@ -139,15 +146,6 @@ final class FilesScreen extends Screen {
         fill.setPivotX(0); fill.setScaleX(frac);
         track.addView(fill, new FrameLayout.LayoutParams(-1, -1));
         card.addView(track, Ui.lp(-1, c.dp(8), 0, c.dp(14), 0, 0));
-        if (v.path.equals(Environment.getExternalStorageDirectory().getPath())) {
-            TextView big = Ui.button(c, "Yer aç · büyük dosyalar", Ui.Style.TONAL, Icon.Kind.LAYERS);
-            big.setOnClickListener(x -> {
-                java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
-                String root = v.path;
-                c.nav.push(new BrowserScreen("Büyük dosyalar", ctx -> Files.largest(root, 10L << 20, 100, stop), stop));
-            });
-            card.addView(big, Ui.lp(-1, c.dp(Ui.H_GHOST), 0, c.dp(12), 0, 0));
-        }
         card.setContentDescription(v.label + ", " + Files.size(v.free) + " boş");
         card.setOnClickListener(x -> { Ui.haptic(x, HapticFeedbackConstants.VIRTUAL_KEY); c.nav.push(new BrowserScreen(v.path)); });
         Ui.press(card);
@@ -191,7 +189,21 @@ final class FilesScreen extends Screen {
                     box.addView(t);
                     return;
                 }
-                for (FileItem it : got) box.addView(recentRow(it), Ui.lp(-1, c.dp(56)));
+                final int cap = 6;
+                for (int i = 0; i < got.size(); i++) {
+                    if (i > 0) box.addView(Ui.divider(c, 62));
+                    View row = recentRow(got.get(i));
+                    if (i >= cap) { row.setVisibility(View.GONE); if (i > 0) box.getChildAt(box.getChildCount() - 1).setVisibility(View.GONE); }
+                    box.addView(row, Ui.lp(-1, c.dp(56)));
+                }
+                if (got.size() > cap) {
+                    TextView more = Ui.button(c, "Tümünü göster (" + got.size() + ")", Ui.Style.GHOST, null);
+                    more.setOnClickListener(v -> {
+                        for (int i = 0; i < box.getChildCount(); i++) box.getChildAt(i).setVisibility(View.VISIBLE);
+                        box.removeView(more);
+                    });
+                    box.addView(more, Ui.lp(-1, c.dp(Ui.H_GHOST)));
+                }
             });
         });
     }
@@ -229,7 +241,7 @@ final class FilesScreen extends Screen {
         where.setContentDescription("Konumu aç");
         where.addView(Ui.icon(c, Icon.Kind.FOLDER, c.p.muted, 20), new FrameLayout.LayoutParams(c.dp(20), c.dp(20), Gravity.CENTER));
         where.setOnClickListener(v -> c.nav.push(new BrowserScreen(FileSource.parent(it.path))));
-        r.addView(where, new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        r.addView(where, new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         return r;
     }
 
@@ -237,13 +249,13 @@ final class FilesScreen extends Screen {
     static void trailing(Ctx c, LinearLayout row, Icon.Kind kind, String desc, Runnable r) {
         row.removeViewAt(row.getChildCount() - 1);
         FrameLayout f = new FrameLayout(c.a);
-        f.setBackground(Ui.ripple(c, 20));
+        f.setBackground(Ui.ripple(c, 24));
         f.setClickable(true);
         f.setContentDescription(desc);
         f.addView(Ui.icon(c, kind, c.p.muted, 22), new FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER));
         f.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); r.run(); });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(c.dp(44), c.dp(44));
-        lp.setMarginEnd(c.dp(-8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(c.dp(48), c.dp(48));
+        lp.setMarginEnd(c.dp(-10));
         row.addView(f, lp);
     }
 

@@ -116,7 +116,14 @@ public final class Sheet {
         TextView no = Ui.button(c, cancel, Ui.Style.GHOST, null);
         no.setOnClickListener(v -> dismiss());
         TextView yes = Ui.button(c, ok, Ui.Style.PRIMARY, null);
-        if (danger) { yes.setBackground(Ui.rounded(c, c.p.danger, Ui.R_BTN)); yes.setTextColor(c.p.dark ? c.p.bg : c.p.surface); }
+        if (danger) {
+            int fg = c.p.dark ? c.p.bg : c.p.surface;
+            yes.setTextColor(fg);
+            yes.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((fg & 0x00FFFFFF) | 0x26000000),
+                Ui.rounded(c, c.p.danger, Ui.R_BTN),
+                Ui.rounded(c, Color.WHITE, Ui.R_BTN)));
+        }
         yes.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.CONFIRM); if (onOk != null) onOk.run(); });
         body.addView(Ui.pair(c, no, yes, Ui.H_GHOST), Ui.lp(-1, -2, 0, c.dp(8), 0, 0));
     }
@@ -156,7 +163,8 @@ public final class Sheet {
             String msg = r.apply(e.getText().toString().trim());
             if (msg == null) s.dismiss(); else { err.setText(msg); err.setVisibility(View.VISIBLE); }
         };
-        e.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
+        boolean multi = (type & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        if (!multi) e.setOnEditorActionListener((v, id, ev) -> { go.run(); return true; });
         s.actions("Vazgeç", ok, false, go);
         if (s.d.getWindow() != null) s.d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         s.show();

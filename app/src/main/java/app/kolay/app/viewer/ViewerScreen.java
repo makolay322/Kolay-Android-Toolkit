@@ -96,7 +96,7 @@ final class ViewerScreen extends Screen {
     private void load() {
         Src.cleanup(c.a);
         String name = Src.name(c.a, uri);
-        post(() -> ((TextView) ((LinearLayout) header.view.getChildAt(1)).getChildAt(0)).setText(name));
+        post(() -> header.title.setText(name));
         Viewer.Kind kind = Viewer.kind(name, null);
         if (kind == null) kind = Viewer.kind(null, mime);
         if (kind == null || kind == Viewer.Kind.TXT && !name.toLowerCase(java.util.Locale.ROOT).endsWith(".txt")) {
@@ -105,6 +105,13 @@ final class ViewerScreen extends Screen {
         }
         if (kind == null) { fail("Bu dosya türü gösterilemiyor", "PDF, Word, Excel, PowerPoint, metin ve CSV dosyaları açılabilir."); return; }
         String label = Viewer.label(kind);
+        docName = name;
+        if (kind != Viewer.Kind.PDF) post(() -> {
+            View more = Ui.iconButton(c, Icon.Kind.MORE, "Diğer", () -> app.kolay.app.ui.Sheet.menu(c, null, new String[]{"Birlikte aç", "Paylaş"},
+                new Icon.Kind[]{Icon.Kind.LINK, Icon.Kind.SHARE}, i -> { if (i == 0) openWith(); else shareDoc(); }));
+            header.view.addView(more);
+            ((LinearLayout.LayoutParams) more.getLayoutParams()).setMarginStart(c.dp(8));
+        });
         try {
             switch (kind) {
                 case PDF: pdf(); break;
@@ -158,8 +165,8 @@ final class ViewerScreen extends Screen {
             });
             header.view.addView(edit);
             ((LinearLayout.LayoutParams) edit.getLayoutParams()).setMarginStart(c.dp(8));
-            View more = Ui.iconButton(c, Icon.Kind.MORE, "Diğer", () -> app.kolay.app.ui.Sheet.menu(c, null, new String[]{"Sayfaya git", "Birlikte aç"},
-                new Icon.Kind[]{Icon.Kind.CHEVRON, Icon.Kind.SHARE}, i -> { if (i == 0) pane.askPageFromMenu(); else openWith(); }));
+            View more = Ui.iconButton(c, Icon.Kind.MORE, "Diğer", () -> app.kolay.app.ui.Sheet.menu(c, null, new String[]{"Sayfaya git", "Birlikte aç", "Paylaş"},
+                new Icon.Kind[]{Icon.Kind.CHEVRON, Icon.Kind.LINK, Icon.Kind.SHARE}, i -> { if (i == 0) pane.askPageFromMenu(); else if (i == 1) openWith(); else shareDoc(); }));
             header.view.addView(more);
             ((LinearLayout.LayoutParams) more.getLayoutParams()).setMarginStart(c.dp(4));
             if (pane.count() == 0) show(Ui.state(c, Icon.Kind.DOC, "Boş PDF", "Bu dosyada sayfa yok.", null, null));
@@ -175,11 +182,35 @@ final class ViewerScreen extends Screen {
         c.ui.post(() -> { if (destroyed) pane.close(); });
     }
 
+    private String docName = "";
+
+    private String docMime() {
+        String m = mime;
+        if (m == null || m.isEmpty() || m.equals("application/octet-stream")) {
+            String n = docName == null ? "" : docName.toLowerCase(java.util.Locale.ROOT);
+            int dot = n.lastIndexOf('.');
+            m = dot >= 0 ? android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(n.substring(dot + 1)) : null;
+        }
+        return m == null ? "*/*" : m;
+    }
+
+    private Uri shareUri() { return "file".equals(uri.getScheme()) ? app.kolay.app.tools.files.ShareProvider.uri(uri.getPath()) : uri; }
+
+    /** "Paylaş": hands the document to the share sheet. */
+    private void shareDoc() {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType(docMime())
+            .putExtra(android.content.Intent.EXTRA_STREAM, shareUri()).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(android.content.ClipData.newRawUri(null, shareUri()));
+        try { c.a.startActivity(android.content.Intent.createChooser(i, "Paylaş")); }
+        catch (android.content.ActivityNotFoundException e) { Ui.toast(c, "Paylaşacak uygulama yok"); }
+        catch (RuntimeException e) { Ui.toast(c, "Dosya paylaşılamadı"); }
+    }
+
     /** "Birlikte aç": the same file in another app (a local file through Kolay's own provider). */
     private void openWith() {
         Uri u = "file".equals(uri.getScheme()) ? app.kolay.app.tools.files.ShareProvider.uri(uri.getPath()) : uri;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW)
-            .setDataAndType(u, "application/pdf").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            .setDataAndType(u, docMime()).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { c.a.startActivity(android.content.Intent.createChooser(i, "Birlikte aç")); }
         catch (android.content.ActivityNotFoundException e) { Ui.toast(c, "Bu dosyayı açabilecek uygulama yok"); }
         catch (RuntimeException e) { Ui.toast(c, "Dosya başka uygulamaya verilemedi"); }
