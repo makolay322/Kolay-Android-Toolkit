@@ -66,7 +66,7 @@ public final class Jobs {
         TextView t = Ui.text(c, "", 14, c.p.onPrimarySoft, 600);
         t.setGravity(Gravity.CENTER); t.setSingleLine(true); t.setClickable(true);
         t.setPadding(c.dp(16), 0, c.dp(16), 0);
-        Ui.surface(c, t, c.p.primarySoft, 16, false);
+        Ui.fillSurface(c, t, c.p.primarySoft, 16);
         t.setVisibility(View.GONE);
         Runnable refresh = () -> {
             boolean b = busy();

@@ -39,6 +39,9 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import app.kolay.app.ui.Arc;
+import app.kolay.app.ui.Ctx;
+import app.kolay.app.ui.Palette;
+import app.kolay.app.ui.Theme;
 import app.kolay.app.ui.Icon;
 import app.kolay.app.ui.Screen;
 import app.kolay.app.ui.Sheet;
@@ -528,15 +531,16 @@ final class PlayerScreen extends Screen {
 
         Runnable with = () -> { if (remote) Files.stream(c, (SmbSource) src, it); else Files.openLocal(c, it.path, it.name); };
         Runnable retry = () -> open(lastPos);
+        Ctx oc = c.p.dark ? c : c.withPalette(Palette.forTheme(Theme.TAKIM));   // error page stays dark: status bar icons are light
         LinearLayout st = network
-            ? Ui.state(c, Icon.Kind.REFRESH, "Bağlantı kesildi", "Sunucudan okunamadı (Wi-Fi ya da sunucu). Bağlantı düzelince kaldığın yerden sürdürebilirsin.", "Tekrar dene", retry)
-            : Ui.state(c, audio ? Icon.Kind.MUSIC : Icon.Kind.PLAY, audio ? "Bu ses dosyası Kolay'da çalınamıyor" : "Bu video Kolay'da oynatılamıyor",
+            ? Ui.state(oc, Icon.Kind.REFRESH, "Bağlantı kesildi", "Sunucudan okunamadı (Wi-Fi ya da sunucu). Bağlantı düzelince kaldığın yerden sürdürebilirsin.", "Tekrar dene", retry)
+            : Ui.state(oc, audio ? Icon.Kind.MUSIC : Icon.Kind.PLAY, audio ? "Bu ses dosyası Kolay'da çalınamıyor" : "Bu video Kolay'da oynatılamıyor",
                 "Telefonun kendi çözücüleri bu biçimi (görüntü ya da ses kodlamasını) desteklemiyor olabilir. Başka bir uygulamayla açmayı dene.", "Birlikte aç", with);
-        TextView alt = Ui.button(c, network ? "Birlikte aç" : "Tekrar dene", Ui.Style.GHOST, null);
+        TextView alt = Ui.button(oc, network ? "Birlikte aç" : "Tekrar dene", Ui.Style.GHOST, null);
         alt.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); (network ? with : retry).run(); });
         if (network || remote) st.addView(alt, Ui.lp(-2, c.dp(Ui.H_GHOST), 0, c.dp(8), 0, 0));
         errorLayer = new FrameLayout(c.a);
-        errorLayer.setBackgroundColor(c.p.bg);
+        errorLayer.setBackgroundColor(0xFF100E1A);
         errorLayer.setClickable(true);
         errorLayer.addView(st, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         View back = Ui.iconButton(c, Icon.Kind.BACK, "Geri", this::exit);

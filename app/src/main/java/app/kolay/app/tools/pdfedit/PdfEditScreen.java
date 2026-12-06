@@ -113,7 +113,7 @@ public final class PdfEditScreen extends Screen {
         c.io.execute(() -> {
             PdfEdit.init(c.a);
             String n = displayName(uri);
-            post(() -> { name = n; ((TextView) ((LinearLayout) header.view.getChildAt(1)).getChildAt(0)).setText(n); });
+            post(() -> { name = n; header.title.setText(n); });
             File f;
             try { f = local(uri); }
             catch (IOException | RuntimeException e) { post(() -> failOpen(e)); return; }
@@ -352,7 +352,7 @@ public final class PdfEditScreen extends Screen {
         f.setClickable(true);
         f.setOnClickListener(v -> { if (busy) return; Ui.haptic(v, HapticFeedbackConstants.CLOCK_TICK); action.run(); });
         Ui.press(f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(36), 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, c.dp(48), 1);
         if (gap) lp.setMarginStart(c.dp(4));
         f.setLayoutParams(lp);
         return f;

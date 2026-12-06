@@ -165,7 +165,7 @@ public final class HomeScreen extends Screen {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(new Logo(c.a, p.onHero), new LinearLayout.LayoutParams(c.dp(36), c.dp(27)));
         TextView name = Ui.text(c, "Kolay", 20, p.onHero, 800);
-        name.setLetterSpacing(-0.01f);
+        if (!p.serifHeads) name.setLetterSpacing(-0.01f);
         top.addView(name, Ui.lp(0, -2, c.dp(12), 0, 0, 0));
         ((LinearLayout.LayoutParams) name.getLayoutParams()).weight = 1;
         top.addView(glassButton(Icon.Kind.SETTINGS, "Ayarlar", () -> c.nav.push(new SettingsScreen())));
@@ -177,7 +177,7 @@ public final class HomeScreen extends Screen {
         LinearLayout left = new LinearLayout(c.a);
         left.setOrientation(LinearLayout.VERTICAL);
         greet = Ui.text(c, "", Ui.T_DISPLAY, p.onHero, 800);
-        greet.setLetterSpacing(-0.02f);
+        if (!p.serifHeads) greet.setLetterSpacing(-0.02f);
         left.addView(greet);
         date = Ui.text(c, "", 15, withAlpha(p.onHero, 0xD9), 500);
         left.addView(date, Ui.lp(-1, -2, 0, c.dp(6), 0, 0));
@@ -199,7 +199,7 @@ public final class HomeScreen extends Screen {
         HorizontalScrollView hs = new HorizontalScrollView(c.a);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        hs.setBackground(Ui.rounded(c, 0x2EFFFFFF, 20));
+        hs.setBackground(Ui.rounded(c, !p.dark ? 0x261A0D07 : 0x2EFFFFFF, 20));
         wxHours = new LinearLayout(c.a);
         wxHours.setPadding(c.dp(6), c.dp(8), c.dp(6), c.dp(8));
         hs.addView(wxHours);

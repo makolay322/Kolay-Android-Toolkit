@@ -54,6 +54,7 @@ final class YoutubeScreen extends Screen {
 
         result = Ui.text(c, "", 15, p.ink, 400);
         result.setLineSpacing(0, 1.3f);
+        result.setTextIsSelectable(true);
         LinearLayout card = Ui.card(c, p.surface, 18);
         card.addView(result);
         card.setVisibility(View.GONE);

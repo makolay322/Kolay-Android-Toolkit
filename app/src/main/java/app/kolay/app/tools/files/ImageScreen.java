@@ -19,6 +19,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.kolay.app.ui.Arc;
+import app.kolay.app.ui.Ctx;
+import app.kolay.app.ui.Palette;
+import app.kolay.app.ui.Theme;
 import app.kolay.app.ui.Icon;
 import app.kolay.app.ui.Screen;
 import app.kolay.app.ui.Ui;
@@ -245,14 +248,15 @@ final class ImageScreen extends Screen {
             case "net": body = "Sunucudan okunamadı (Wi-Fi ya da sunucu) ya da telefonda yer kalmadı. Bağlantıyı denetleyip yeniden dene."; break;
             default: body = "Telefon bu resim biçimini çözemedi ya da dosya bozuk. Başka bir uygulamayla açmayı dene.";
         }
-        LinearLayout st = Ui.state(c, Icon.Kind.IMAGE, "Resim açılamadı", body, "Birlikte aç", this::openWith);
+        Ctx oc = c.p.dark ? c : c.withPalette(Palette.forTheme(Theme.TAKIM));   // error page stays dark: status bar icons are light
+        LinearLayout st = Ui.state(oc, Icon.Kind.IMAGE, "Resim açılamadı", body, "Birlikte aç", this::openWith);
         if (why.equals("net")) {
-            TextView retry = Ui.button(c, "Tekrar dene", Ui.Style.GHOST, null);
+            TextView retry = Ui.button(oc, "Tekrar dene", Ui.Style.GHOST, null);
             retry.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); show(index); });
             st.addView(retry, Ui.lp(-2, c.dp(Ui.H_GHOST), 0, c.dp(8), 0, 0));
         }
         errorLayer = new FrameLayout(c.a);
-        errorLayer.setBackgroundColor(c.p.bg);
+        errorLayer.setBackgroundColor(0xFF100E1A);
         errorLayer.addView(st, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         errorLayer.setPadding(c.insets.left, c.insets.top, c.insets.right, c.insets.bottom);
         // Above the picture, below the top bar (Back, Birlikte aç). It swallows touches, so paging uses buttons here.

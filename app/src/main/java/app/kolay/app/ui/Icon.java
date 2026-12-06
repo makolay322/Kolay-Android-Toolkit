@@ -7,7 +7,7 @@ import android.graphics.drawable.Drawable;
 public final class Icon extends Drawable {
     public enum Kind { BACK, CHEVRON, CHECK, COPY, SHARE, SETTINGS, SCAN, KEY, REFRESH, LINK, QR, FLASH, BARCODE, CAMERA, CRESCENT, CLOCK,
         IMAGE, PIN, SPARKLE, PASTE, DOWNLOAD, LAYERS, PLAY, DOC, APPS, COMPASS, CHAT, SEND, DOCSCAN, TRASH, CROP, PLUS, NETSCAN,
-        FOLDER, SEARCH, MORE, GRID, LIST, STAR, MUSIC, CUT, EDIT, START, PAUSE, REWIND, FORWARD, LOCK, SUBTITLE, ASPECT }
+        FOLDER, SEARCH, MORE, GRID, LIST, STAR, MUSIC, CUT, EDIT, START, PAUSE, REWIND, FORWARD, LOCK, SUBTITLE, ASPECT, SERVER }
 
     private final Kind kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -156,6 +156,14 @@ public final class Icon extends Drawable {
                 path.addArc(new RectF(9, 8, 15, 14), 225, 90);
                 path.addArc(new RectF(6, 5, 18, 17), 225, 90);
                 path.addCircle(12, 11, 0.6f, Path.Direction.CW);
+                break;
+            case SERVER:    // two stacked NAS / server drive bays
+                path.addRoundRect(4, 4.5f, 20, 10.5f, 2, 2, Path.Direction.CW);
+                path.addRoundRect(4, 13.5f, 20, 19.5f, 2, 2, Path.Direction.CW);
+                path.addCircle(7.5f, 7.5f, 0.7f, Path.Direction.CW);
+                path.addCircle(7.5f, 16.5f, 0.7f, Path.Direction.CW);
+                path.moveTo(12, 7.5f); path.lineTo(16.5f, 7.5f);
+                path.moveTo(12, 16.5f); path.lineTo(16.5f, 16.5f);
                 break;
             case TRASH:
                 path.moveTo(4.5f, 6.5f); path.lineTo(19.5f, 6.5f);
