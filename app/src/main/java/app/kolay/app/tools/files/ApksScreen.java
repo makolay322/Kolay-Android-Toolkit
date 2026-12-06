@@ -36,8 +36,13 @@ import java.util.Locale;
 final class ApksScreen extends Screen {
     private static final class App { String label, pkg, version; long size; Drawable icon; List<String> apks = new ArrayList<>(); }
 
-    private FrameLayout content;
+    private FrameLayout content, segWrap;
     private LinearLayout sw;
+    private android.widget.EditText search;
+    private String q = "";
+    private List<App> appList;
+    private List<FileItem> fileList;
+    private int fill;   // bumped to cancel an in-flight chunked list build
     private boolean system, apps;   // apps: the "Yüklü uygulamalar" tab (default: the APK files in storage)
     private int gen;
 
@@ -48,14 +53,27 @@ final class ApksScreen extends Screen {
         LinearLayout top = new LinearLayout(c.a);
         top.setOrientation(LinearLayout.VERTICAL);
         top.setPadding(c.dp(Ui.GUTTER), 0, c.dp(Ui.GUTTER), 0);
-        top.addView(Ui.segmented(c, new String[]{"APK dosyaları", "Yüklü uygulamalar"}, null, 0, k -> { apps = k == 1; load(); }), Ui.lp(-1, c.dp(44), 0, 0, 0, c.dp(8)));
+        segWrap = new FrameLayout(c.a);
+        seg();
+        top.addView(segWrap, Ui.lp(-1, c.dp(44), 0, 0, 0, c.dp(8)));
+        search = Ui.input(c, "Ara", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int d) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int d) {}
+            @Override public void afterTextChanged(android.text.Editable e) { q = e.toString().trim(); refilter(); }
+        });
+        top.addView(search, Ui.lp(-1, c.dp(48), 0, 0, 0, c.dp(8)));
         sw = new LinearLayout(c.a);
         sw.setGravity(Gravity.CENTER_VERTICAL);
         sw.setPadding(c.dp(4), 0, 0, 0);
+        sw.setClickable(true);
+        sw.setBackground(Ui.ripple(c, 14));
         sw.addView(Ui.text(c, "Sistem uygulamalarını da göster", 15, c.p.ink, 500), new LinearLayout.LayoutParams(0, -2, 1));
         Toggle tg = new Toggle(c.a, c.p.track, c.p.primary, c.p.thumb, false);
         tg.setContentDescription("Sistem uygulamalarını da göster");
         tg.onChange(v -> { system = v; load(); });
+        sw.setOnClickListener(v -> tg.performClick());
         sw.addView(tg, new LinearLayout.LayoutParams(c.dp(52), c.dp(32)));
         sw.setVisibility(View.GONE);
         top.addView(sw, Ui.lp(-1, c.dp(48)));
@@ -66,12 +84,17 @@ final class ApksScreen extends Screen {
         return page;
     }
 
-    @Override public void onDestroy() { gen++; }
+    @Override public void onDestroy() { gen++; fill++; }
+
+    private void seg() {
+        segWrap.removeAllViews();
+        segWrap.addView(Ui.segmented(c, new String[]{"APK dosyaları", "Yüklü uygulamalar"}, null, apps ? 1 : 0, k -> { apps = k == 1; seg(); load(); }), new FrameLayout.LayoutParams(-1, -1));
+    }
 
     private void show(View v) { content.removeAllViews(); content.addView(v, new FrameLayout.LayoutParams(-1, -1)); }
 
     private void load() {
-        int g = ++gen;
+        int g = ++gen; fill++; appList = null; fileList = null;
         boolean sys = system;
         sw.setVisibility(apps ? View.VISIBLE : View.GONE);
         if (!apps) {
@@ -91,19 +114,48 @@ final class ApksScreen extends Screen {
     }
 
     /** The APK files lying in storage (media index); a tap hands the file to the system installer, the folder icon shows where it lies. */
-    private void renderFiles(List<FileItem> files) {
-        if (files.isEmpty()) { show(Ui.state(c, Icon.Kind.APPS, "APK dosyası yok", "Telefonda indirilen ya da kaydedilen .apk dosyası bulunamadı.", null, null)); return; }
+    private void renderFiles(List<FileItem> files) { fileList = files; refilter(); }
+
+    private void refilter() {
+        if (content == null) return;
+        String f = q.toLowerCase(Locale.ROOT);
+        if (apps) {
+            if (appList == null) return;
+            List<App> out = new ArrayList<>();
+            for (App a : appList) if (f.isEmpty() || a.label.toLowerCase(Locale.ROOT).contains(f) || a.pkg.toLowerCase(Locale.ROOT).contains(f)) out.add(a);
+            if (out.isEmpty()) { fill++; show(Ui.state(c, Icon.Kind.APPS, "Uygulama bulunamadı", f.isEmpty() ? "Yüklü uygulama listesi okunamadı." : "Aramayla eşleşen uygulama yok.", null, null)); return; }
+            list(out.size() + " UYGULAMA · DOKUN: PAYLAŞ", out.size(), i -> row(out.get(i)));
+        } else {
+            if (fileList == null) return;
+            List<FileItem> out = new ArrayList<>();
+            for (FileItem it : fileList) if (f.isEmpty() || it.name.toLowerCase(Locale.ROOT).contains(f)) out.add(it);
+            if (out.isEmpty()) { fill++; show(Ui.state(c, Icon.Kind.APPS, "APK dosyası yok", f.isEmpty() ? "Telefonda indirilen ya da kaydedilen .apk dosyası bulunamadı." : "Aramayla eşleşen dosya yok.", null, null)); return; }
+            list(out.size() + " APK DOSYASI · DOKUN: AÇ", out.size(), i -> fileRow(out.get(i)));
+        }
+    }
+
+    /** Builds the rows in small batches so hundreds of apps never block the UI thread. */
+    private void list(String label, int n, java.util.function.IntFunction<View> make) {
+        int my = ++fill;
         LinearLayout col = new LinearLayout(c.a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(c.dp(Ui.GUTTER), c.dp(4), c.dp(Ui.GUTTER), c.dp(24));
-        col.addView(Ui.label(c, files.size() + " APK DOSYASI · DOKUN: AÇ"), Ui.lp(-1, -2, c.dp(4), c.dp(8), 0, c.dp(8)));
+        col.addView(Ui.label(c, label), Ui.lp(-1, -2, c.dp(4), c.dp(8), 0, c.dp(8)));
         LinearLayout card = Ui.card(c, c.p.surface, 6);
-        for (FileItem it : files) card.addView(fileRow(it), Ui.lp(-1, -2));
         col.addView(card, Ui.lp(-1, -2));
         ScrollView sv = new ScrollView(c.a);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(col);
         show(sv);
+        int[] at = {0};
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (my != fill) return;
+            int end = Math.min(n, at[0] + 25);
+            for (; at[0] < end; at[0]++) card.addView(make.apply(at[0]), Ui.lp(-1, -2));
+            if (at[0] < n) c.ui.post(step[0]);
+        };
+        step[0].run();
     }
 
     private View fileRow(FileItem it) {
@@ -130,7 +182,7 @@ final class ApksScreen extends Screen {
         where.setContentDescription("Konumu aç");
         where.addView(Ui.icon(c, Icon.Kind.FOLDER, c.p.muted, 20), new FrameLayout.LayoutParams(c.dp(20), c.dp(20), Gravity.CENTER));
         where.setOnClickListener(v -> c.nav.push(new BrowserScreen(FileSource.parent(it.path))));
-        r.addView(where, new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        r.addView(where, new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         r.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); Files.open(c, LocalSource.INSTANCE, it); });
         return r;
     }
@@ -157,20 +209,7 @@ final class ApksScreen extends Screen {
         return out;
     }
 
-    private void render(List<App> apps) {
-        if (apps.isEmpty()) { show(Ui.state(c, Icon.Kind.APPS, "Uygulama bulunamadı", "Yüklü uygulama listesi okunamadı.", null, null)); return; }
-        LinearLayout col = new LinearLayout(c.a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(c.dp(Ui.GUTTER), c.dp(4), c.dp(Ui.GUTTER), c.dp(24));
-        col.addView(Ui.label(c, apps.size() + " UYGULAMA · DOKUN: PAYLAŞ"), Ui.lp(-1, -2, c.dp(4), c.dp(8), 0, c.dp(8)));
-        LinearLayout card = Ui.card(c, c.p.surface, 6);
-        for (App a : apps) card.addView(row(a), Ui.lp(-1, -2));
-        col.addView(card, Ui.lp(-1, -2));
-        ScrollView sv = new ScrollView(c.a);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.addView(col);
-        show(sv);
-    }
+    private void render(List<App> list) { appList = list; refilter(); }
 
     private View row(App a) {
         LinearLayout r = new LinearLayout(c.a);
@@ -194,6 +233,7 @@ final class ApksScreen extends Screen {
         tl.setMarginStart(c.dp(12)); tl.setMarginEnd(c.dp(8));
         r.addView(txt, tl);
         r.addView(Ui.icon(c, Icon.Kind.SHARE, c.p.muted, 18), new LinearLayout.LayoutParams(c.dp(18), c.dp(18)));
+        r.setMinimumHeight(c.dp(56));
         r.setContentDescription(a.label + ", " + sub + ". Paylaşmak için dokun.");
         r.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); share(a); });
         return r;

@@ -8,6 +8,12 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e 
 - Eski yayın notları sadeleştirildi.
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
+### Değişti — 1.054
+- **Dosyalar:** "Büyük dosyalar" artık sayfanın en altında (Son eklenenler'in altında, "Depolama araçları"); son eklenenler 6 satır + "Tümünü göster". Samba sunucuları 3 sütunlu karo ızgarası (görünür ⋮ menüsü + uzun basınca Düzenle/Sil), yeni sunucu simgesi.
+- **APK'lar:** sekme geçişi takılması giderildi, arama çubuğu, sistem uygulamaları parça parça listelenir, satırın tamamı dokunulur.
+- **Desk:** çok satırlı not girişi (Enter yeni satır), yenile eylemi, not satırlarında ⋮ (aç/kopyala/sil).
+- **Görüntüleyici:** tüm belge türlerinde ⋮ (Birlikte aç, Paylaş). **Ayarlar:** otomatik güncelleme kapalıyken Wi-Fi satırı etkisiz; alt başlık güncellendi. **YouTube:** özet metni seçilebilir.
+- **Tema/erişilebilirlik:** Kağıt atlas'ta serif başlık aralığı korunur; dolu vurgu düğmelerinde dış çizgi yok; simge düğmesi 48 dp daire; 48 dp dokunma hedefleri; Kağıt atlas ana sayfa saat şeridi koyu camla okunur; resim/oynatıcı hata sayfası koyu kalır; sayfa geçişleri sistem "animasyonları kapat" ayarına uyar. Cihazda denenmedi (derleme + lint).
 ### Değişti — 1.053
 - **Açılışta güncelleme denetimi:** Uygulama her açılışta (en az 5 dk aralıkla) `manifest.json` denetimi yapar; arka plandaki 6 saatlik `UpdateJob` döngüsü korunur.
 - **README ve geçmiş temizliği:** `README.md` mevcut özelliklerle (üç tema, yerleşik medya/resim görüntüleyiciler, PDF okuyucu, Tailscale Samba, Desk notları) güncellendi; yerel/özel izler temizlendi.

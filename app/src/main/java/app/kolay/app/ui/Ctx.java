@@ -23,6 +23,15 @@ public final class Ctx {
 
     public Ctx(Host host, Palette p) { this.host = host; this.a = host.activity(); this.p = p; }
 
+    private Ctx(Ctx base, Palette p) {
+        this.host = base.host; this.a = base.a; this.p = p;
+        this.nav = base.nav; this.root = base.root;
+        this.insets.set(base.insets);
+    }
+
+    /** Lightweight copy sharing the activity, pool and navigation with a different {@link Palette} (e.g. dark overlay on light theme). */
+    public Ctx withPalette(Palette p) { return new Ctx(this, p); }
+
     /** Status bar icons dark (for light backgrounds) or light (over the home hero / dark theme). */
     public void lightBars(boolean darkIcons) {
         android.view.View d = a.getWindow().getDecorView();

@@ -198,7 +198,7 @@ final class AppsScreen extends Screen {
         row.addView(names, nl);
 
         TextView chip = Ui.text(c, chipText(choice(pkg)), 12, c.p.onPrimarySoft, 700);
-        chip.setBackground(Ui.rounded(c, c.p.primarySoft, 10));
+        chip.setBackground(new android.graphics.drawable.InsetDrawable(Ui.rounded(c, c.p.primarySoft, 10), 0, c.dp(10), 0, c.dp(10)));   // 28 dp pill in a 48 dp hit area
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
         chip.setContentDescription("Kaynak: " + Sources.CHOICES[choice(pkg)] + ". Değiştirmek için dokun.");
@@ -213,7 +213,7 @@ final class AppsScreen extends Screen {
             idle(it);
         });
         Ui.press(chip);
-        row.addView(chip, new LinearLayout.LayoutParams(c.dp(48), c.dp(28)));
+        row.addView(chip, new LinearLayout.LayoutParams(c.dp(56), c.dp(48)));
 
         Toggle sw = new Toggle(c.a, c.p.track, c.p.primary, c.p.thumb, tracked);
         sw.setContentDescription(it.app.label + " güncellemelerini takip et");

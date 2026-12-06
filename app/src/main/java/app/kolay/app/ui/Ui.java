@@ -78,6 +78,15 @@ public final class Ui {
         if (raised && !c.p.dark) softShadow(c, v, 3, c.p.shadow);
     }
 
+    /** Stroke-free filled surface with touch ripple (for primary/tonal buttons and accent chips). */
+    public static void fillSurface(Ctx c, View v, int fill, float radiusDp) {
+        int rColor = fill == c.p.primary ? ((c.p.onPrimary & 0x00FFFFFF) | 0x26000000) : c.p.ripple;
+        Drawable content = rounded(c, fill, radiusDp);
+        GradientDrawable mask = rounded(c, Color.WHITE, radiusDp);
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(rColor), content, mask));
+        roundOutline(c, v, radiusDp);
+    }
+
     /** Rounded outline (for shadows and clipping) that follows the view's size. */
     public static void roundOutline(Ctx c, View v, float radiusDp) {
         final float r = c.dp(radiusDp);
@@ -169,7 +178,7 @@ public final class Ui {
     /** Round tappable icon button (back, settings…). */
     public static FrameLayout iconButton(Ctx c, Icon.Kind k, String desc, Runnable onClick) {
         FrameLayout f = new FrameLayout(c.a);
-        surface(c, f, c.p.surface2, 22, false);
+        surface(c, f, c.p.surface2, 24, false);
         ImageView iv = icon(c, k, c.p.ink, 22);
         f.addView(iv, new FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER));
         f.setContentDescription(desc); f.setClickable(true);
@@ -195,8 +204,8 @@ public final class Ui {
         int fg = st == Style.PRIMARY ? c.p.onPrimary : st == Style.TONAL ? c.p.onPrimarySoft : c.p.primary;
         int bg = st == Style.PRIMARY ? c.p.primary : st == Style.TONAL ? c.p.primarySoft : 0;
         b.setTextColor(fg);
-        if (st == Style.GHOST) b.setBackground(new RippleDrawable(ColorStateList.valueOf(c.p.ripple), null, rounded(c, Color.WHITE, 16)));
-        else surface(c, b, bg, 16, false);
+        if (st == Style.GHOST) b.setBackground(new RippleDrawable(ColorStateList.valueOf(c.p.ripple), null, rounded(c, Color.WHITE, R_BTN)));
+        else fillSurface(c, b, bg, R_BTN);
         if (k != null) {
             Drawable d = new Icon(k, fg); d.setBounds(0, 0, c.dp(20), c.dp(20));
             b.setCompoundDrawablesRelative(d, null, null, null); b.setCompoundDrawablePadding(c.dp(8));
@@ -219,6 +228,7 @@ public final class Ui {
     /** Cross-fades a label's text with a tiny vertical slide. */
     public static void swapText(TextView t, CharSequence s) {
         if (t.getText().toString().contentEquals(s)) return;
+        if (!motion()) { t.animate().cancel(); t.setAlpha(1f); t.setTranslationY(0); t.setText(s); return; }
         float d = t.getResources().getDisplayMetrics().density * 5;
         t.animate().alpha(0f).translationY(-d).setDuration(90).withEndAction(() -> {
             t.setText(s); t.setTranslationY(d);
@@ -242,18 +252,27 @@ public final class Ui {
         return l;
     }
 
-    /** Single-line text field in the shared input style. */
+    /** Single- or multi-line text field in the shared input style. */
     public static EditText input(Ctx c, String hint, int inputType) {
         EditText e = new EditText(c.a);
         e.setInputType(inputType);
-        e.setSingleLine(true); e.setHint(hint);
+        boolean multi = (inputType & android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        if (multi) {
+            e.setSingleLine(false);
+            e.setMinLines(3);
+            e.setMaxLines(6);
+            e.setGravity(Gravity.TOP | Gravity.START);
+        } else {
+            e.setSingleLine(true);
+        }
+        e.setHint(hint);
         e.setTextColor(c.p.ink); e.setHintTextColor(c.p.muted); e.setTextSize(15);
         e.setBackground(inputBg(c));
         e.setPadding(c.dp(14), c.dp(14), c.dp(14), c.dp(14));
         e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         e.setTypeface(Typeface.DEFAULT);   // password fields would otherwise switch to monospace
         int v = inputType & android.text.InputType.TYPE_MASK_VARIATION;
-        if ((inputType & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT
+        if (!multi && (inputType & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_TEXT
                 && (v == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD || v == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))
             e.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());   // setSingleLine replaced the masking
         return e;

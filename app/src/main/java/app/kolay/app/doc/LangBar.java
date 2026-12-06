@@ -43,7 +43,7 @@ public final class LangBar {
             LinearLayout chip = new LinearLayout(c.a);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(c.dp(6), 0, c.dp(6), 0);
-            Ui.surface(c, chip, sel ? c.p.primary : c.p.surface2, 14, false);
+            if (sel) Ui.fillSurface(c, chip, c.p.primary, 14); else Ui.surface(c, chip, c.p.surface2, 14, false);
             if (!have) {
                 ImageView ic = Ui.icon(c, Icon.Kind.DOWNLOAD, sel ? c.p.onPrimary : c.p.muted, 16);
                 LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(c.dp(16), c.dp(16));

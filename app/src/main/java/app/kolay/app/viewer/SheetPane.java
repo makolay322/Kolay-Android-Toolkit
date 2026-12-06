@@ -44,7 +44,7 @@ final class SheetPane extends LinearLayout {
                 t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMaxWidth(c.dp(200));
                 t.setPadding(c.dp(14), 0, c.dp(14), 0);
                 t.setOnClickListener(v -> show(idx));
-                tabs.addView(t, Ui.lp(-2, c.dp(36), 0, 0, c.dp(8), 0));
+                tabs.addView(t, Ui.lp(-2, c.dp(48), 0, 0, c.dp(8), 0));
             }
         }
         info = Ui.text(c, "Hücreye dokun: tam değeri burada görünür.", 13, c.p.muted, 400);

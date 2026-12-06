@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.PersistableBundle;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.*;
@@ -30,7 +31,8 @@ public final class DeskScreen extends Screen {
         ds = new DeskSession(c.host);
         LinearLayout page = new LinearLayout(c.a);
         page.setOrientation(LinearLayout.VERTICAL);
-        header = new Header(c, "Desk", "Notlar ve web arayüzü", () -> c.nav.pop());
+        View refresh = Ui.iconButton(c, Icon.Kind.REFRESH, "Yenile", () -> { if (ds.configured() && list != null) load(); });
+        header = new Header(c, "Desk", "Notlar ve web arayüzü", () -> c.nav.pop(), refresh);
         page.addView(header.view);
         content = new FrameLayout(c.a);
         page.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -140,7 +142,7 @@ public final class DeskScreen extends Screen {
                 if (list == null || !list.isAttachedToWindow()) return;
                 list.removeAllViews();
                 if (!ok) { status.setText(r.status == DeskClient.Status.OK ? "Yanıt okunamadı" : DeskSession.describe(r)); return; }
-                status.setText(notes.isEmpty() ? "Henüz not yok" : notes.size() + " not · dokun: kopyala · uzun bas: aç");
+                status.setText(notes.isEmpty() ? "Henüz not yok" : notes.size() + " not · dokun: kopyala · ⋮: aç/kopyala");
                 for (String[] n : notes) list.addView(noteRow(n), Ui.lp(-1, -2, 0, 0, 0, c.dp(10)));
             });
         });
@@ -149,19 +151,32 @@ public final class DeskScreen extends Screen {
     private View noteRow(String[] n) {
         Palette p = c.p;
         LinearLayout row = new LinearLayout(c.a);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(c.dp(16), c.dp(12), c.dp(16), c.dp(12));
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(c.dp(16), c.dp(6), c.dp(4), c.dp(6));
         Ui.surface(c, row, p.surface, 20, true);
         row.setClickable(true);
+        LinearLayout tx = new LinearLayout(c.a);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPadding(0, c.dp(6), 0, c.dp(6));
+        LinearLayout top = row;
         String title = n[1].isEmpty() ? null : n[1];
         if (title != null) {
             TextView t = Ui.text(c, title, 15, p.ink, 700);
             t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            row.addView(t);
+            tx.addView(t);
         }
         TextView body = Ui.text(c, n[2], Ui.T_SUB, title == null ? p.ink : p.muted, 400);
         body.setMaxLines(3); body.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        row.addView(body, Ui.lp(-1, -2, 0, title == null ? 0 : c.dp(3), 0, 0));
+        tx.addView(body, Ui.lp(-1, -2, 0, title == null ? 0 : c.dp(3), 0, 0));
+        row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+        FrameLayout more = new FrameLayout(c.a);
+        more.setBackground(Ui.ripple(c, 24));
+        more.setClickable(true);
+        more.setContentDescription("Not seçenekleri");
+        more.addView(Ui.icon(c, Icon.Kind.MORE, p.muted, 22), new FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER));
+        more.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); noteMenu(n); });
+        top.addView(more, new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         row.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); copy(n[2]); });
         row.setOnLongClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.LONG_PRESS); noteMenu(n); return true; });
         Ui.press(row);
@@ -178,7 +193,8 @@ public final class DeskScreen extends Screen {
     }
 
     private void noteMenu(String[] n) {
-        Sheet.info(c, n[1].isEmpty() ? "Not" : n[1], n[2]);
+        Sheet.menu(c, n[1].isEmpty() ? "Not" : n[1], new String[]{"Aç", "Kopyala"}, new Icon.Kind[]{Icon.Kind.DOC, Icon.Kind.COPY},
+            k -> { if (k == 0) Sheet.info(c, n[1].isEmpty() ? "Not" : n[1], n[2]); else copy(n[2]); });
     }
 
     private void addNote() {

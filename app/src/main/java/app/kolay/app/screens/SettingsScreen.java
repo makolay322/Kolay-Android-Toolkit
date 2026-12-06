@@ -24,7 +24,7 @@ public final class SettingsScreen extends Screen {
         Palette p = c.p;
         LinearLayout page = new LinearLayout(c.a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(new Header(c, "Ayarlar", "Anahtar · güncelleme · sürüm", () -> c.nav.pop(), null).view);
+        page.addView(new Header(c, "Ayarlar", "Tema · anahtar · güncelleme · sürüm", () -> c.nav.pop(), null).view);
 
         LinearLayout col = new LinearLayout(c.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -78,8 +78,10 @@ public final class SettingsScreen extends Screen {
         LinearLayout ur = toggleRow(Icon.Kind.REFRESH, "Otomatik güncelleme", "İndirir, sen kullanmıyorken kurar", autoT);
         LinearLayout wr = toggleRow(Icon.Kind.DOWNLOAD, "Yalnızca Wi-Fi'da indir", "Mobil veride kendiliğinden indirmez", wifiT);
         wr.setAlpha(c.host.autoUpdate() ? 1f : 0.45f);
+        wr.setEnabled(c.host.autoUpdate()); wr.setClickable(c.host.autoUpdate()); wifiT.setEnabled(c.host.autoUpdate());
         autoT.onChange(on -> {
             c.host.setAutoUpdate(on);
+            wr.setEnabled(on); wr.setClickable(on); wifiT.setEnabled(on);
             wr.animate().alpha(on ? 1f : 0.45f).setDuration(Ui.D_MED).start();
             Ui.swapText(updateState, on ? autoNote() : "Otomatik güncelleme kapalı. Yeni sürümü “Şimdi denetle” ile indirip kurabilirsin.");
         });

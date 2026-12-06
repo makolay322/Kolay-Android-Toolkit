@@ -1,7 +1,12 @@
 package app.kolay.app.tools.files;
 
 import android.text.InputType;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.Space;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -24,20 +29,74 @@ final class SmbUi {
     /** Adds the section (label, one row per server with a ⋮ menu, one "Sunucu ekle" row) to {@code col}; {@code refresh} rebuilds the page. */
     static void section(Ctx c, LinearLayout col, Runnable refresh) {
         col.addView(Ui.label(c, "AĞ"), Ui.lp(-1, -2, c.dp(4), c.dp(14), 0, c.dp(8)));
-        for (SmbSource.Server s : SmbServers.all(c)) {
-            String sub = "smb://" + s.host + (s.port != 445 ? ":" + s.port : "") + " · " + (s.guest ? "misafir" : s.user.isEmpty() ? "kullanıcısız" : s.user);
-            LinearLayout r = Ui.navRow(c, Icon.Kind.NETSCAN, s.name, sub, 2, () -> c.nav.push(new BrowserScreen(SmbServers.source(s), "/", s.name)));
-            FilesScreen.trailing(c, r, Icon.Kind.MORE, "Sunucu seçenekleri", () ->
-                Sheet.menu(c, s.name, new String[]{"Düzenle", "Sil"}, new Icon.Kind[]{Icon.Kind.SETTINGS, Icon.Kind.TRASH}, k -> {
-                    if (k == 0) form(c, s, null, null, refresh);
-                    else Sheet.confirm(c, "Sunucu silinsin mi?", "“" + s.name + "” ve kayıtlı parolası telefondan silinir. Sunucudaki dosyalara dokunulmaz.", "Sil", true,
-                        () -> { SmbServers.delete(c, s.id); refresh.run(); });
-                }));
-            col.addView(r, Ui.lp(-1, c.dp(68), 0, 0, 0, c.dp(Ui.GAP)));
+        List<View> tiles = new ArrayList<>();
+        for (SmbSource.Server s : SmbServers.all(c)) tiles.add(serverTile(c, s, refresh));
+        tiles.add(addTile(c, refresh));
+        for (int i = 0; i < tiles.size(); i += 3) {
+            LinearLayout row = new LinearLayout(c.a);
+            for (int j = i; j < i + 3; j++) {
+                View v = j < tiles.size() ? tiles.get(j) : new Space(c.a);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+                if (j > i) lp.setMarginStart(c.dp(Ui.GAP));
+                row.addView(v, lp);
+            }
+            col.addView(row, Ui.lp(-1, -2, 0, 0, 0, c.dp(Ui.GAP)));
         }
-        col.addView(Ui.navRow(c, Icon.Kind.PLUS, "Sunucu ekle", "Elle ekle ya da ağda ara", 2, () ->
+    }
+
+    private static View serverTile(Ctx c, SmbSource.Server s, Runnable refresh) {
+        FrameLayout t = new FrameLayout(c.a);
+        Ui.surface(c, t, c.p.surface, 20, true);
+        t.setClickable(true);
+        LinearLayout in = new LinearLayout(c.a);
+        in.setOrientation(LinearLayout.VERTICAL);
+        in.setGravity(Gravity.CENTER_HORIZONTAL);
+        in.setPadding(c.dp(8), c.dp(14), c.dp(8), c.dp(12));
+        in.addView(Ui.toneTile(c, Icon.Kind.SERVER, c.p.tone(2), 44, 22, Ui.R_TILE), new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        TextView name = Ui.text(c, s.name, 13, c.p.ink, 600);
+        name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
+        in.addView(name, Ui.lp(-2, -2, 0, c.dp(8), 0, 0));
+        TextView host = Ui.text(c, s.host, 11, c.p.muted, 400);
+        host.setSingleLine(true); host.setEllipsize(TextUtils.TruncateAt.END);
+        in.addView(host, Ui.lp(-2, -2, 0, c.dp(2), 0, 0));
+        t.addView(in, new FrameLayout.LayoutParams(-1, -2));
+        Runnable menu = () -> Sheet.menu(c, s.name, new String[]{"Düzenle", "Sil"}, new Icon.Kind[]{Icon.Kind.SETTINGS, Icon.Kind.TRASH}, k -> {
+            if (k == 0) form(c, s, null, null, refresh);
+            else Sheet.confirm(c, "Sunucu silinsin mi?", "“" + s.name + "” ve kayıtlı parolası telefondan silinir. Sunucudaki dosyalara dokunulmaz.", "Sil", true,
+                () -> { SmbServers.delete(c, s.id); refresh.run(); });
+        });
+        FrameLayout more = new FrameLayout(c.a);
+        more.setBackground(Ui.ripple(c, 18));
+        more.setClickable(true);
+        more.setContentDescription("Sunucu seçenekleri");
+        more.addView(Ui.icon(c, Icon.Kind.MORE, c.p.muted, 20), new FrameLayout.LayoutParams(c.dp(20), c.dp(20), Gravity.CENTER));
+        more.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); menu.run(); });
+        t.addView(more, new FrameLayout.LayoutParams(c.dp(44), c.dp(44), Gravity.TOP | Gravity.END));
+        t.setContentDescription(s.name + ", " + s.host);
+        t.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY); c.nav.push(new BrowserScreen(SmbServers.source(s), "/", s.name)); });
+        t.setOnLongClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.LONG_PRESS); menu.run(); return true; });
+        Ui.press(t);
+        return t;
+    }
+
+    private static View addTile(Ctx c, Runnable refresh) {
+        LinearLayout t = new LinearLayout(c.a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setPadding(c.dp(8), c.dp(14), c.dp(8), c.dp(12));
+        Ui.surface(c, t, c.p.surface, 20, true);
+        t.setClickable(true);
+        t.addView(Ui.softTile(c, Icon.Kind.PLUS, c.p.primarySoft, c.p.onPrimarySoft, 44, 22, Ui.R_TILE), new LinearLayout.LayoutParams(c.dp(44), c.dp(44)));
+        TextView name = Ui.text(c, "Ekle", 13, c.p.ink, 600);
+        name.setSingleLine(true);
+        t.addView(name, Ui.lp(-2, -2, 0, c.dp(8), 0, 0));
+        t.addView(Ui.text(c, "Yeni sunucu", 11, c.p.muted, 400), Ui.lp(-2, -2, 0, c.dp(2), 0, 0));
+        t.setContentDescription("Sunucu ekle");
+        t.setOnClickListener(v -> { Ui.haptic(v, HapticFeedbackConstants.VIRTUAL_KEY);
             Sheet.menu(c, "Sunucu ekle", new String[]{"Elle ekle", "Ağda ara"}, new Icon.Kind[]{Icon.Kind.PLUS, Icon.Kind.SEARCH},
-                k -> { if (k == 0) form(c, null, null, null, refresh); else discover(c, refresh); })), Ui.lp(-1, c.dp(68)));
+                k -> { if (k == 0) form(c, null, null, null, refresh); else discover(c, refresh); }); });
+        Ui.press(t);
+        return t;
     }
 
     // ------------------------------------------------------------ add / edit
