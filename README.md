@@ -1,102 +1,102 @@
 <p align="center"><img src="docs/assets/banner.svg" alt="Kolay Android Toolkit" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/makolay322/Kolay-Android-Toolkit?label=son%20s%C3%BCr%C3%BCm&color=1596B0"></a>
+  <a href="https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/makolay322/Kolay-Android-Toolkit?label=latest%20release&color=1596B0"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Tek APK" src="https://img.shields.io/badge/tek-APK-A64DB8">
-  <img alt="Güncelleme imzalı" src="https://img.shields.io/badge/g%C3%BCncelleme-ECDSA%20imzal%C4%B1-4C6FD9">
+  <img alt="Single APK" src="https://img.shields.io/badge/single-APK-A64DB8">
+  <img alt="ECDSA signed updates" src="https://img.shields.io/badge/updates-ECDSA%20signed-4C6FD9">
 </p>
 
 <p align="center">
-  <a href="#-araçlar">Araçlar</a> ·
-  <a href="#-kurulum">Kurulum</a> ·
-  <a href="#%EF%B8%8F-nasıl-çalışır">Nasıl çalışır</a> ·
-  <a href="#-güvenlik">Güvenlik</a> ·
-  <a href="#-geliştirme-ve-işletme">Geliştirme</a> ·
-  <a href="CHANGELOG.md">Sürüm notları</a>
+  <a href="#-tools">Tools</a> ·
+  <a href="#-installation">Install</a> ·
+  <a href="#%EF%B8%8F-how-it-works">How it works</a> ·
+  <a href="#-security">Security</a> ·
+  <a href="#-development-and-operations">Development</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Kolay**, telefonda çalışan kişisel bir araç kutusudur: belge tarama, OCR, PDF düzenleme ve okuma, dosya/Samba yöneticisi, medya oynatıcı, helal sorgu, namaz vakitleri, kıble, QR ve dahası — tek APK (Android 10+).
-> Yeni sürümleri açılışta ve arka planda GitHub'dan denetler, **imzasını doğrular** ve kendini günceller.
+> **Kolay** is a personal on-phone utility toolkit: document scanning, OCR, PDF editing and reading, file/Samba manager, media player, halal ingredient check, prayer times, Qibla, QR, and more — in a single APK (Android 10+).
+> It checks GitHub at launch and in the background for new versions, **verifies their signature**, and updates itself.
 
-<p align="center"><a href="https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest"><b>⬇ Kolay.apk'yı indir</b></a></p>
+<p align="center"><a href="https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest"><b>⬇ Download Kolay.apk</b></a></p>
 
-## ✨ Araçlar
+## ✨ Tools
 
-| Araç | Ne yapar |
+| Tool | What it does |
 |---|---|
-| **Belgeler & Desk** | Tek belge akışı: sayfalar **kameradan** (her zaman dikey, otomatik kenar algılama ve sabit çekim), **galeriden** ya da **Wi-Fi tarayıcıdan** (eSCL / AirScan; yalnızca yerel ağ, TOFU HTTPS sabitleme) gelir. Kırpma, döndürme, filtrelerden sonra üç çıktı: **Kaydet** (PDF / JPEG), **Metne çevir** (cihaz içi OCR: `deu`/`tur`/`eng`, isteğe bağlı cilalama) ve **Tıbbi rapor** (kişisel veriler cihazda maskelenir). **Desk notları**: kullanıcının Ayarlar'da tanımladığı kendi HTTPS Desk sunucusuna not ekleme/görüntüleme (uygulamada gömülü adres/parola yok). |
-| **PDF düzenle & okuyucu** | Sayfa ızgarasında sürükleyerek sıralama, 90° döndürme, silme, PDF birleştirme ve galeriden görüntü ekleme; yerleşik **tam ekran PDF okuyucu** (hızlı kaydırma tutamacı, çift sayfa, Normal/Sepya/Gece görünümü, içerik özetine göre kaldığı yerden devam). |
-| **Belge Görüntüleyici** | Salt okunur görüntüleyici (“Birlikte aç”): PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), metin/CSV ve isteğe bağlı indirilebilir eklentiyle eski `.doc`/`.xls`/`.ppt`. Belge internete çıkmaz. |
-| **Dosyalar & Samba** | Yerel dosya yöneticisi, **Samba (SMB 2/3, yerel ağ ve Tailscale)** istemcisi, ZIP sıkıştırma/açma ve “Kolay'a kaydet” paylaşım hedefi. **Yerleşik görüntüleyici/oynatıcılar:** resim görüntüleyici (yakınlaştırma, kaydırma, animasyonlu GIF/WebP) ve video/ses akış oynatıcısı (altyazı ve kaldığı yerden devam dahil). |
-| **Helal Sorgu** | Barkoddan (Open Food Facts) ya da etiket fotoğrafından içindekileri alır, Hanefi ölçütleriyle *helal / haram / şüpheli* değerlendirmesi yapar. |
-| **Cuma Mesajı** | Diyanet'in *Hadislerle İslâm* eserinden seçilmiş 252 hadisten biriyle kare/5:3 Cuma görseli üretir; kaydet / paylaş. |
-| **Namaz Vakitleri** | Konuma göre vakitler (Diyanet *asr-ı evvel* açıları), geri sayım, vakit hatırlatıcıları ve yeniden boyutlandırılabilir ana ekran widget'ı. Konum kayıtlıysa ana ekran kartı Open-Meteo üzerinden yerel hava durumu ve 24 saatlik tahmini de gösterir. |
-| **Kıble** | Kayıtlı namaz konumu ve pusula sensörüyle kıble yönü (manyetik sapma düzeltmeli); hizalanınca titreşir. |
-| **Uygulama Güncelle** | Mağaza dışı kurulan uygulamalar için APKMirror + APKPure ya da LiteAPKs üzerinden yeni sürüm denetimi ve doğrulamalı kurulum. |
-| **YouTube Özeti** | Paylaşım menüsünden açılan açılır pencere veya bağlantıyla YouTube video transkriptinden Türkçe özet. |
-| **Fotoğraf Sıkıştır** | Seçilen fotoğrafın %90 kaliteli JPEG kopyasını `Pictures/Kolay`'a kaydeder. |
-| **QR Kod** | Hızlı QR okuma (Hızlı Ayarlar kutucuğu dahil) ve metin/Wi-Fi/vCard QR kodu oluşturma. |
+| **Documents & Desk** | Unified document flow: pages come from the **camera** (always portrait, auto edge detection and steady capture), **gallery**, or a **Wi-Fi scanner** (eSCL / AirScan; local network only, TOFU HTTPS pinning). After cropping, rotating, and filters, three outputs: **Save** (PDF / JPEG), **Convert to text** (on-device OCR: `deu`/`tur`/`eng`, optional polishing), and **Medical report** (personal data masked on-device). **Desk notes**: add/view notes on your own HTTPS Desk server configured in Settings (no address/password embedded in the app). |
+| **PDF editor & reader** | Drag-to-reorder page grid, 90° rotation, deletion, PDF merging, and adding images from the gallery; built-in **fullscreen PDF reader** (fast-scroll thumb, two-page view, Normal/Sepia/Night modes, resume where you left off by content hash). |
+| **Document Viewer** | Read-only viewer (“Open with”): PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), text/CSV, and legacy `.doc`/`.xls`/`.ppt` via an optional downloadable plugin. Documents never leave the device. |
+| **Files & Samba** | Local file manager, **Samba (SMB 2/3, LAN and Tailscale)** client, ZIP compress/extract, and “Save to Kolay” share target. **Built-in viewer/players:** image viewer (zoom, pan, animated GIF/WebP) and video/audio stream player (with subtitles and resume playback). |
+| **Halal Check** | Fetches ingredients from a barcode (Open Food Facts) or label photo and evaluates *halal / haram / doubtful* status using Hanafi criteria. |
+| **Friday Message** | Generates a square/5:3 Friday image from one of 252 hadiths selected from Diyanet's *Hadislerle İslâm*; save or share. |
+| **Prayer Times** | Location-based prayer times (Diyanet *asr-ı evvel* angles), countdown, prayer reminders, and a resizable home screen widget. When a location is saved, the home card also shows local weather and a 24-hour forecast via Open-Meteo. |
+| **Qibla** | Qibla direction using the saved prayer location and compass sensor (with magnetic declination correction); vibrates when aligned. |
+| **App Updater** | Checks for new versions and performs verified installs via APKMirror + APKPure or LiteAPKs for sideloaded apps. |
+| **YouTube Summary** | Turkish summary from a YouTube video transcript via a popup opened from the share sheet or a pasted link. |
+| **Compress Photo** | Saves a 90%-quality JPEG copy of the selected photo to `Pictures/Kolay`. |
+| **QR Code** | Quick QR scanning (including a Quick Settings tile) and text/Wi-Fi/vCard QR code generation. |
 
-### Üç Tema
-Ayarlar → **Tema** üzerinden kalıcı olarak seçilebilir: **Takımyıldız** (varsayılan, gece moru), **Sıcak gece** ve **Kağıt atlas** (açık tema, serif başlıklar).
-Yeni araç eklemek: [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md).
+### Three Themes
+Persistently selectable under Settings → **Theme**: **Takımyıldız** (Constellation, default, night purple), **Sıcak gece** (Warm Night), and **Kağıt atlas** (Paper Atlas, light theme with serif headings).
+Adding a new tool: [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md).
 
-## 📲 Kurulum
+## 📲 Installation
 
-1. [Releases](https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest) sayfasından **`Kolay.apk`** dosyasını (`arm64-v8a`, başlatıcı adı: **Android Toolkit**) indirip kurun.
-2. Uygulamayı aç → **Ayarlar** → isteğe bağlı olarak *Gemini API anahtarı* (yalnızca OCR cilalama, özet ve helal değerlendirmesi için) veya kendi *Desk* adres/parolanı gir → **Kaydet**.
-3. Uygulama her açılışta (5 dk aralıkla) ve 6 saatte bir arka planda yeni sürümü denetler; doğrulanan güncelleme uygulama ekranda değilken kendiliğinden kurulur.
+1. Download and install **`Kolay.apk`** (`arm64-v8a`, launcher name: **Android Toolkit**) from [Releases](https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest).
+2. Open the app → **Settings** → optionally enter a *Gemini API key* (used only for OCR polishing, summaries, and halal evaluation) or your own *Desk* address/password → **Save**.
+3. The app checks for a new version on every launch (every 5 min) and every 6 hours in the background; verified updates install silently when the app is not on screen.
 
 > [!NOTE]
-> **1.026 veya daha eski** kurulumlar depo adı değiştiği için kendiliğinden güncellenemez; son sürümü bir kez elle kurmanız yeterlidir, ayarlar ve anahtarlar korunur.
+> Installations at **1.026 or older** cannot self-update because the repository name changed; install the latest release manually once—your settings and keys are preserved.
 
 > [!TIP]
-> API anahtarı ve Desk parolası yalnızca telefonda, Android Keystore ile şifreli tutulur. Bu depoda **hiçbir sır veya özel sunucu adresi yoktur**.
+> The API key and Desk password are stored encrypted solely on your phone with Android Keystore. This repository contains **no secrets or private server addresses**.
 
-## ⚙️ Nasıl çalışır
+## ⚙️ How it works
 
 ```
- main'e push (kod) ──► GitHub Actions (release.yml) ──► Release vX: Kolay.apk + manifest.json
-                 derle · keystore ile imzala ·            │  (SHA-256 + ECDSA imzası)
-                 ECDSA güncelleme imzası                  ▼
- Telefon: açılış (5 dk) & 6 sa iş ──► manifest.json ──► indir · doğrula ──► PackageInstaller ile kur
+ push to main (code) ──► GitHub Actions (release.yml) ──► Release vX: Kolay.apk + manifest.json
+                 build · sign with keystore ·                │  (SHA-256 + ECDSA signature)
+                 ECDSA update signature                      ▼
+ Phone: launch (5 min) & 6h job ──► manifest.json ──► download · verify ──► install via PackageInstaller
 ```
 
-- **`app.kolay.app`**: arayüz ve tüm araçlar.
-- **`app.kolay.shell`**: açılış, güncelleyici, şifreli anahtar deposu (`SecretStore`), namaz motoru/widget ve paylaşım hedefleri.
+- **`app.kolay.app`**: UI and all tools.
+- **`app.kolay.shell`**: launcher, updater, encrypted key store (`SecretStore`), prayer engine/widget, and share targets.
 
-## 🔒 Güvenlik
+## 🔒 Security
 
-- **Doğrulanmış güncellemeler:** GitHub Release varlıkları sahibinin ECDSA P-256 anahtarıyla imzalanır; uygulama SHA-256, ECDSA imza ve APK sertifikası eşleşmeden kurulum yapmaz.
-- **Tıbbi OCR gizliliği:** Bulut cilalaması seçilirse kişisel veriler cihazda maskelenir; metinler kalıcı saklanmaz.
-- **Yerel ağ kısıtlaması:** Tarayıcı ve Samba bağlantıları yalnızca RFC/Tailscale özel ağ adreslerine kısıtlıdır; yedekleme (`allowBackup`) kapalıdır.
+- **Verified updates:** GitHub Release assets are signed with the owner's ECDSA P-256 key; the app will not install without matching SHA-256, ECDSA signature, and APK certificate.
+- **Medical OCR privacy:** If cloud polishing is chosen, personal data is masked on-device; texts are never stored persistently.
+- **Local network restriction:** Scanner and Samba connections are restricted to RFC/Tailscale private network addresses; backups (`allowBackup`) are disabled.
 
-Tam model: [SECURITY.md](SECURITY.md).
+Full model: [SECURITY.md](SECURITY.md).
 
-## 🛠 Geliştirme ve işletme
+## 🛠 Development and operations
 
-| Konu | Doküman |
+| Topic | Document |
 |---|---|
-| Mimari, açılış akışı, araçların iç işleyişi | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Güncelleme protokolü ve manifest biçimi | [docs/UPDATE_PROTOCOL.md](docs/UPDATE_PROTOCOL.md) |
-| Derleme, kurulum, test | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
-| Sürüm çıkarma, anahtarlar, geri alma, olay müdahalesi | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
-| Yeni araç ekleme | [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md) |
-| Arayüz sistemi | [docs/UI.md](docs/UI.md) |
-| Geliştirici kuralları | [CLAUDE.md](CLAUDE.md) |
-| Sürüm notları | [CHANGELOG.md](CHANGELOG.md) |
+| Architecture, launch flow, tool internals | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Update protocol and manifest format | [docs/UPDATE_PROTOCOL.md](docs/UPDATE_PROTOCOL.md) |
+| Building, installing, testing | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
+| Releasing, keys, rollback, incident response | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| Adding a new tool | [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md) |
+| UI system | [docs/UI.md](docs/UI.md) |
+| Developer rules | [CLAUDE.md](CLAUDE.md) |
+| Changelog | [CHANGELOG.md](CHANGELOG.md) |
 
-## ⌨️ Hızlı komutlar
+## ⌨️ Quick commands
 
 ```bash
-./gradlew :app:assembleRelease     # APK; JDK 17 + Android SDK gerekir
-tools/release.sh [sürümAdı]        # elle sürüm (normalde main'e push yeterli)
+./gradlew :app:assembleRelease     # APK; requires JDK 17 + Android SDK
+tools/release.sh [versionName]     # manual release (normally pushing to main is enough)
 ```
 
-## 📄 Lisans
+## 📄 License
 
-Bu deponun kendi kaynak kodu için henüz bir lisans seçilmemiştir; seçilene kadar tüm hakları saklıdır. Üçüncü taraf bileşenler ve lisansları için [NOTICE.md](NOTICE.md) dosyasına bakın.
+No license has been selected yet for this repository's own source code; all rights are reserved until one is chosen. See [NOTICE.md](NOTICE.md) for third-party components and their licenses.
 
 ---
-<p align="center"><img src="docs/assets/logo.svg" alt="Ko" width="90"><br><sub>Kolay · <a href="NOTICE.md">üçüncü taraf bileşenler</a> · <a href="SECURITY.md">güvenlik</a></sub></p>
+<p align="center"><img src="docs/assets/logo.svg" alt="Ko" width="90"><br><sub>Kolay · <a href="NOTICE.md">third-party components</a> · <a href="SECURITY.md">security</a></sub></p>
