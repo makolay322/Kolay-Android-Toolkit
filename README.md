@@ -30,7 +30,7 @@
 | **Document Viewer** | Read-only viewer (“Open with”): PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), text/CSV, and legacy `.doc`/`.xls`/`.ppt` via an optional downloadable plugin. Documents never leave the device. |
 | **Files & Samba** | Local file manager, **Samba (SMB 2/3, LAN and Tailscale)** client, ZIP compress/extract, and “Save to Kolay” share target. **Built-in viewer/players:** image viewer (zoom, pan, animated GIF/WebP) and video/audio stream player (with subtitles and resume playback). |
 | **Halal Check** | Fetches ingredients from a barcode (Open Food Facts) or label photo and evaluates *halal / haram / doubtful* status using Hanafi criteria. |
-| **Friday Message** | Generates a square/5:3 Friday image from one of 252 hadiths selected from Diyanet's *Hadislerle İslâm*; save or share. |
+| **Friday Message** | Generates a 5:3 Friday image from 250 hadiths rendered from public-domain classical Arabic collections (Bukhari, Muslim, Nawawi's Forty); save or share. |
 | **Prayer Times** | Location-based prayer times (Diyanet *asr-ı evvel* angles), countdown, prayer reminders, and a resizable home screen widget. When a location is saved, the home card also shows local weather and a 24-hour forecast via Open-Meteo. |
 | **Qibla** | Qibla direction using the saved prayer location and compass sensor (with magnetic declination correction); vibrates when aligned. |
 | **App Updater** | Checks for new versions and performs verified installs via APKMirror + APKPure or LiteAPKs for sideloaded apps. |
@@ -96,7 +96,7 @@ tools/release.sh [versionName]     # manual release (normally pushing to main is
 
 ## 📄 License
 
-No license has been selected yet for this repository's own source code; all rights are reserved until one is chosen. See [NOTICE.md](NOTICE.md) for third-party components and their licenses.
+Licensed under the [MIT License](LICENSE). See [NOTICE.md](NOTICE.md) for third-party components, font licensing (`sora.ttf` under OFL-1.1), and hadith translation attribution.
 
 ---
 <p align="center"><img src="docs/assets/logo.svg" alt="Ko" width="90"><br><sub>Kolay · <a href="NOTICE.md">third-party components</a> · <a href="SECURITY.md">security</a></sub></p>
