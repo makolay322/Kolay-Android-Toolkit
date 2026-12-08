@@ -31,7 +31,7 @@
 | **Dosyalar & Samba** | Yerel dosya yöneticisi, **Samba (SMB 2/3, yerel ağ ve Tailscale)** istemcisi, ZIP sıkıştırma/açma ve “Kolay'a kaydet” paylaşım hedefi. **Yerleşik görüntüleyici/oynatıcılar:** resim görüntüleyici (yakınlaştırma, kaydırma, animasyonlu GIF/WebP) ve video/ses akış oynatıcısı (altyazı ve kaldığı yerden devam dahil). |
 | **Helal Sorgu** | Barkoddan (Open Food Facts) ya da etiket fotoğrafından içindekileri alır, Hanefi ölçütleriyle *helal / haram / şüpheli* değerlendirmesi yapar. |
 | **Cuma Mesajı** | Diyanet'in *Hadislerle İslâm* eserinden seçilmiş 252 hadisten biriyle kare/5:3 Cuma görseli üretir; kaydet / paylaş. |
-| **Namaz Vakitleri** | Konuma göre vakitler (Diyanet *asr-ı evvel* açıları), geri sayım, vakit hatırlatıcıları ve yeniden boyutlandırılabilir ana ekran widget'ı. |
+| **Namaz Vakitleri** | Konuma göre vakitler (Diyanet *asr-ı evvel* açıları), geri sayım, vakit hatırlatıcıları ve yeniden boyutlandırılabilir ana ekran widget'ı. Konum kayıtlıysa ana ekran kartı Open-Meteo üzerinden yerel hava durumu ve 24 saatlik tahmini de gösterir. |
 | **Kıble** | Kayıtlı namaz konumu ve pusula sensörüyle kıble yönü (manyetik sapma düzeltmeli); hizalanınca titreşir. |
 | **Uygulama Güncelle** | Mağaza dışı kurulan uygulamalar için APKMirror + APKPure ya da LiteAPKs üzerinden yeni sürüm denetimi ve doğrulamalı kurulum. |
 | **YouTube Özeti** | Paylaşım menüsünden açılan açılır pencere veya bağlantıyla YouTube video transkriptinden Türkçe özet. |
@@ -44,7 +44,7 @@ Yeni araç eklemek: [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md).
 
 ## 📲 Kurulum
 
-1. [Releases](https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest) sayfasından **`Kolay.apk`** dosyasını (`arm64-v8a`) indirip kurun.
+1. [Releases](https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest) sayfasından **`Kolay.apk`** dosyasını (`arm64-v8a`, başlatıcı adı: **Android Toolkit**) indirip kurun.
 2. Uygulamayı aç → **Ayarlar** → isteğe bağlı olarak *Gemini API anahtarı* (yalnızca OCR cilalama, özet ve helal değerlendirmesi için) veya kendi *Desk* adres/parolanı gir → **Kaydet**.
 3. Uygulama her açılışta (5 dk aralıkla) ve 6 saatte bir arka planda yeni sürümü denetler; doğrulanan güncelleme uygulama ekranda değilken kendiliğinden kurulur.
 
@@ -57,7 +57,7 @@ Yeni araç eklemek: [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md).
 ## ⚙️ Nasıl çalışır
 
 ```
- main'e push ──► GitHub Actions (release.yml) ──► Release vX: Kolay.apk + manifest.json
+ main'e push (kod) ──► GitHub Actions (release.yml) ──► Release vX: Kolay.apk + manifest.json
                  derle · keystore ile imzala ·            │  (SHA-256 + ECDSA imzası)
                  ECDSA güncelleme imzası                  ▼
  Telefon: açılış (5 dk) & 6 sa iş ──► manifest.json ──► indir · doğrula ──► PackageInstaller ile kur
@@ -94,7 +94,9 @@ Tam model: [SECURITY.md](SECURITY.md).
 tools/release.sh [sürümAdı]        # elle sürüm (normalde main'e push yeterli)
 ```
 
-Üçüncü taraf bileşenler: [NOTICE.md](NOTICE.md).
+## 📄 Lisans
+
+Bu deponun kendi kaynak kodu için henüz bir lisans seçilmemiştir; seçilene kadar tüm hakları saklıdır. Üçüncü taraf bileşenler ve lisansları için [NOTICE.md](NOTICE.md) dosyasına bakın.
 
 ---
 <p align="center"><img src="docs/assets/logo.svg" alt="Ko" width="90"><br><sub>Kolay · <a href="NOTICE.md">üçüncü taraf bileşenler</a> · <a href="SECURITY.md">güvenlik</a></sub></p>
