@@ -51,9 +51,12 @@ elif gh release view >/dev/null 2>&1; then
   echo "latest release exists but its manifest.json could not be read; not guessing the version"; exit 1
 fi
 VC=$(( VC + 1 ))
-# Default name: bump the three-digit minor (1.013 -> 1.014).
-if [[ "$CUR" =~ ^([0-9]+)\.([0-9]{3})$ ]]; then NEXT=$(printf '%s.%03d' "${BASH_REMATCH[1]}" $(( 10#${BASH_REMATCH[2]} + 1 )))
-else NEXT="${CUR%.*}.$(( ${CUR##*.} + 1 ))"; fi
+# Default name: YYYY.MM.NN (UTC), NN = this app's Nth release in that month (2026.12.01 -> 2026.12.02; a new month or an
+# older name such as 1.056 -> YYYY.MM.01).
+YM=$(date -u +%Y.%m)
+if [[ "$CUR" =~ ^([0-9]{4}\.[0-9]{2})\.([0-9]{2})$ ]] && [ "${BASH_REMATCH[1]}" = "$YM" ]; then
+  NEXT=$(printf '%s.%02d' "$YM" $(( 10#${BASH_REMATCH[2]} + 1 )))
+else NEXT="$YM.01"; fi
 VN="${1:-$NEXT}"
 gh release view "v$VN" >/dev/null 2>&1 && { echo "release v$VN already exists"; exit 1; }
 printf 'versionCode=%s\nversionName=%s\n' "$VC" "$VN" > "$PROP"
@@ -72,10 +75,12 @@ openssl ec -in "$KEY" -pubout -out "$TMP/pub.pem" 2>/dev/null
 echo "$SIG" | base64 -d > "$TMP/sig.der"
 openssl dgst -sha256 -verify "$TMP/pub.pem" -signature "$TMP/sig.der" "$APK" >/dev/null || { echo "signature self-check failed"; exit 1; }
 PUB=$(openssl ec -in "$KEY" -pubout -outform DER 2>/dev/null | base64 | tr -d '\n')
-grep -q "$PUB" app/src/main/java/app/kolay/shell/Config.java || { echo "signing key is not in Config.UPDATE_PUBLIC_KEYS"; exit 1; }
+# Kolay Hub verifies the manifest signature with this public key: signing with any other key would publish an
+# update no phone accepts.
+[ "$PUB" = "$(tr -d ' \n' < tools/update_public_key.b64)" ] || { echo "signing key does not match tools/update_public_key.b64"; exit 1; }
 
 URL="https://github.com/$REPO/releases/download/v$VN/Kolay.apk"
-# versionCode/url/size/sha256/signature: read by Kolay ≥ 1.014 (the app itself).
+# versionCode/url/size/sha256/signature: read by Kolay Hub (and by Kolay 1.014–1.056, which still updated itself).
 # "api":5 and the shell* fields: only for installs still on the old two-APK design (shell ≤ 1.013). Their updater sees
 # api 5 > 4, downloads no module, and offers this APK through "Kabuğu indir ve yükle". Keep both until no such install is left.
 cat > "$OUT/manifest.json" <<JSON

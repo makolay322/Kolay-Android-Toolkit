@@ -1,11 +1,17 @@
 # Değişiklik günlüğü
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/). Sürümler `main`'e push ile otomatik yayınlanır
-(görünen sürüm `1.NNN`; dahili `versionCode` her yayında +1 olur ve kullanıcıya gösterilmez).
+(görünen sürüm `YYYY.MM.NN`, 2026.12.01'den önce `1.NNN`; dahili `versionCode` her yayında +1 olur ve kullanıcıya gösterilmez).
 
 ## Depo adı
 - Depo `kolay` adından **`Kolay-Android-Toolkit`** olarak değişti; güncelleme adresleri yönlendirmesiz yeni adı kullanır. Uygulama başlığı (başlatıcı etiketi ve ana sayfa) da bu ad oldu. **1.026 ve öncesi kurulumlar kendiliğinden güncellenemez; son sürüm APK'sı bir kez elle yüklenmeli** (ayarlar ve anahtar korunur). Paket adı (`app.kolay`) ve `Kolay.apk` dosya adı aynı kaldı.
 - Eski yayın notları sadeleştirildi.
+
+## 2026.12.01 ve sonrası (sürüm adı `YYYY.MM.NN`)
+### Değişti — 2026.12.01
+- **Güncellemeler yalnızca Kolay Hub'dan:** Uygulama içi kendi kendini güncelleme kaldırıldı (açılış denetimi, 6 saatlik arka plan işi, ana sayfadaki "Yeni sürüm hazır" bandı, Ayarlar → Güncelleme bölümü, güncelleme bildirimleri). Yeni sürümleri ayrı **Kolay Hub** uygulaması doğrulayıp kurar; Release ve imzalı `manifest.json` aynı kalır. Ayarlar → Hakkında'da sürüm görünmeye devam eder.
+- Eski güncelleyicinin artıkları (indirilmiş APK, durum tercihleri, zamanlanmış işler, bildirim kanalları) ilk açılışta silinir.
+- Sürüm adı artık `YYYY.MM.NN` (o ayın kaçıncı sürümü). "Uygulama Güncelle" ve "Dosyalar → APK'lar" ile başka uygulamaların APK'larını kurma değişmedi. Cihazda denenmedi.
 
 ## 1.001 ve sonrası (numaralandırma yeniden başladı)
 ### Değişti — 1.054

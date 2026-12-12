@@ -9,22 +9,21 @@ import app.kolay.app.ui.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** API key, update status and about. */
+/** Theme, API key and about (version). */
 public final class SettingsScreen extends Screen {
     public static final String LLM_SECRET = "llm";
     /** Set before the activity is recreated for a new theme: Entry opens this page again on top of home. */
     public static boolean reopen;
 
     private final List<View> entrance = new ArrayList<>();
-    private TextView keyState, updateState, checkBtn;
+    private TextView keyState;
     private EditText key;
-    private LinearLayout updateBox;
 
     @Override public View create() {
         Palette p = c.p;
         LinearLayout page = new LinearLayout(c.a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(new Header(c, "Ayarlar", "Tema · anahtar · güncelleme · sürüm", () -> c.nav.pop(), null).view);
+        page.addView(new Header(c, "Ayarlar", "Tema · anahtar · sürüm", () -> c.nav.pop(), null).view);
 
         LinearLayout col = new LinearLayout(c.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -65,36 +64,6 @@ public final class SettingsScreen extends Screen {
         btns.addView(clear, Ui.lp(c.dp(96), c.dp(Ui.H_GHOST)));
         k.addView(btns, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
         col.addView(k);
-
-        // ---- updates ----
-        col.addView(section("GÜNCELLEME", false));
-        updateBox = card();
-        updateState = Ui.text(c, c.host.updateStatus(), 13, p.muted, 400);
-        updateState.setLineSpacing(0, 1.15f);
-        Toggle autoT = new Toggle(c.a, p.track, p.primary, p.thumb, c.host.autoUpdate());
-        Toggle wifiT = new Toggle(c.a, p.track, p.primary, p.thumb, c.host.updateWifiOnly());
-        autoT.setContentDescription("Otomatik güncelleme");
-        wifiT.setContentDescription("Yalnızca Wi-Fi'da indir");
-        LinearLayout ur = toggleRow(Icon.Kind.REFRESH, "Otomatik güncelleme", "İndirir, sen kullanmıyorken kurar", autoT);
-        LinearLayout wr = toggleRow(Icon.Kind.DOWNLOAD, "Yalnızca Wi-Fi'da indir", "Mobil veride kendiliğinden indirmez", wifiT);
-        wr.setAlpha(c.host.autoUpdate() ? 1f : 0.45f);
-        wr.setEnabled(c.host.autoUpdate()); wr.setClickable(c.host.autoUpdate()); wifiT.setEnabled(c.host.autoUpdate());
-        autoT.onChange(on -> {
-            c.host.setAutoUpdate(on);
-            wr.setEnabled(on); wr.setClickable(on); wifiT.setEnabled(on);
-            wr.animate().alpha(on ? 1f : 0.45f).setDuration(Ui.D_MED).start();
-            Ui.swapText(updateState, on ? autoNote() : "Otomatik güncelleme kapalı. Yeni sürümü “Şimdi denetle” ile indirip kurabilirsin.");
-        });
-        wifiT.onChange(on -> c.host.setUpdateWifiOnly(on));
-        updateBox.addView(ur);
-        updateBox.addView(divider());
-        updateBox.addView(wr);
-        updateBox.addView(updateState, Ui.lp(-1, -2, 0, c.dp(14), 0, 0));
-        checkBtn = Ui.button(c, "Şimdi denetle", Ui.Style.TONAL, null);
-        checkBtn.setOnClickListener(v -> checkNow());
-        updateBox.addView(checkBtn, Ui.lp(-1, c.dp(Ui.H_GHOST), 0, c.dp(14), 0, 0));
-        renderUpdateButtons();
-        col.addView(updateBox);
 
         // ---- old-Office plugin (only shown once downloaded from the viewer) ----
         if (c.host.officePluginInstalled()) {
@@ -157,44 +126,6 @@ public final class SettingsScreen extends Screen {
         } catch (Exception e) { Ui.toastLong(c, e.getMessage()); }
     }
 
-    private void checkNow() {
-        if (c.host.updateReady()) { renderUpdateButtons(); return; }
-        if (!checkBtn.isEnabled()) return;   // a check is already running
-        checkBtn.setEnabled(false);
-        Ui.swapText(checkBtn, "Denetleniyor…");
-        c.host.checkForUpdates(status -> {
-            checkBtn.setEnabled(true);
-            if (c.host.updateReady()) { renderUpdateButtons(); return; }
-            Ui.swapText(checkBtn, "Şimdi denetle");
-            Ui.swapText(updateState, status);
-        });
-    }
-
-    /**
-     * A downloaded update waits: the button becomes "Şimdi kur" and the status says so. Text is set directly, not through
-     * Ui.swapText, whose delayed end action would otherwise overwrite it.
-     */
-    private void renderUpdateButtons() {
-        if (!c.host.updateReady()) return;
-        checkBtn.animate().cancel(); checkBtn.setAlpha(1f); checkBtn.setTranslationY(0);
-        updateState.animate().cancel(); updateState.setAlpha(1f); updateState.setTranslationY(0);
-        updateState.setText("Yeni sürüm (" + c.host.updateName() + ") indirildi ve doğrulandı."
-            + (c.host.autoUpdate() ? " Kolay'dan çıkınca kendiliğinden kurulur ya da şimdi kur." : ""));
-        checkBtn.setEnabled(true);
-        checkBtn.setText("Şimdi kur");
-        Ui.style(c, checkBtn, Ui.Style.PRIMARY, Icon.Kind.DOWNLOAD);
-        checkBtn.setOnClickListener(v -> {
-            Ui.haptic(v, HapticFeedbackConstants.CONFIRM);
-            c.host.installUpdate(msg -> updateState.setText(msg));
-        });
-    }
-
-    private String autoNote() {
-        return android.os.Build.VERSION.SDK_INT >= 31
-            ? "Açık. Yeni sürüm sen Kolay'ı kullanmıyorken onaysız kurulur (ilk seferde Android bir kez onay isteyebilir)."
-            : "Açık. Bu Android sürümünde her kurulum için bildirimden tek dokunuşla onay gerekir.";
-    }
-
     // ---- small building blocks -------------------------------------------------------------
 
     private static final String[] THEME_NOTES = {"Gece moru (varsayılan)", "Sıcak koyu, turuncu vurgu", "Açık kâğıt, mürekkep yazı"};
@@ -235,16 +166,6 @@ public final class SettingsScreen extends Screen {
             reopen = true;
             c.a.recreate();
         });
-        return r;
-    }
-
-    /** A settings row with a switch at its end; the whole row (≥ 48 dp) toggles it. */
-    private LinearLayout toggleRow(Icon.Kind icon, String title, String sub, Toggle t) {
-        LinearLayout r = row(icon, title, sub, t);
-        r.setMinimumHeight(c.dp(48));
-        r.setClickable(true);
-        r.setBackground(Ui.ripple(c, 12));
-        r.setOnClickListener(v -> t.performClick());
         return r;
     }
 

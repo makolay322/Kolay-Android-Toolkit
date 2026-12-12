@@ -1,27 +1,23 @@
 package app.kolay.shell;
 
 import android.app.Activity;
+import android.app.NotificationManager;
+import android.app.job.JobScheduler;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.util.Log;
 import app.kolay.app.Entry;
 import java.io.*;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 
 /**
- * The only activity (plus {@link PrayerWidgetConfig}, the same UI opened on the widget appearance page). Prepares the platform pieces (key store, OCR data, updater) and hands the window to the UI
+ * The only activity (plus {@link PrayerWidgetConfig}, the same UI opened on the widget appearance page). Prepares the platform pieces (key store, OCR data) and hands the window to the UI
  * ({@link Entry}). The class name stays {@code app.kolay.shell.MainActivity} on purpose: launcher shortcuts point at it.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "Kolay";
-    /** True while the activity is resumed; the background updater installs only when this is false. */
-    static volatile boolean foreground;
-    private Runnable myReady;   // this activity's update banner hook; a popup closing must not clear the main window's
 
     private SecretStore secrets;
     private Entry ui;
@@ -46,15 +42,34 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         secrets = new SecretStore(this);
-        Updater.cleanupLegacy(this);
+        cleanupLegacy();
         try { ensureTessdata(); } catch (RuntimeException e) { Log.e(TAG, "tessdata", e); }
         ui = new Entry();
         ui.onCreate(new HostImpl(), saved);
         if (this instanceof YoutubePopup || this instanceof SaveShare) return;   // the share pages does none of the app's housekeeping
-        UpdateJob.schedule(this);
-        InstallResultReceiver.clearNotifications(this);
         Context app = getApplicationContext();   // the widget follows the wallpaper: repaint whenever the app opens
         new Thread(() -> { try { PrayerWidget.updateAll(app); } catch (Throwable ignored) { } }).start();
+    }
+
+    /**
+     * Leftovers of earlier designs; every step is a no-op once done, so it simply runs on each start: the old two-APK
+     * layout (downloaded modules + bookkeeping) and the in-app self-update, removed in 2026.12.01 (updates now come only
+     * through the separate Kolay Hub app): its staged APK, partial download, state, scheduled jobs and notification channels.
+     */
+    private void cleanupLegacy() {
+        Host.deleteTree(new File(getFilesDir(), "payloads"));
+        deleteSharedPreferences("registry");
+        new File(getCacheDir(), "payload.download").delete();
+        new File(getCacheDir(), "shell.download").delete();
+        Host.deleteTree(new File(getFilesDir(), "update"));
+        new File(getCacheDir(), "update.download").delete();
+        deleteSharedPreferences("updates");
+        try {
+            JobScheduler js = getSystemService(JobScheduler.class);
+            if (js != null) { js.cancel(4711); js.cancel(4712); }   // the old UpdateJob's periodic check and install
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) { nm.deleteNotificationChannel("updates"); nm.deleteNotificationChannel("update_done"); }
+        } catch (RuntimeException e) { Log.e(TAG, "legacy cleanup", e); }
     }
 
     /**
@@ -86,36 +101,10 @@ public class MainActivity extends Activity {
         }
         @Override public java.nio.ByteBuffer officePluginDex() throws IOException { return OfficePlugin.dex(getApplicationContext()); }
         @Override public boolean officePluginDelete() { return OfficePlugin.delete(MainActivity.this); }
-        @Override public String versionName() { return Updater.installedName(MainActivity.this); }
-        @Override public String updateStatus() { return Updater.status(MainActivity.this); }
-        @Override public boolean updateReady() { return Updater.ready(MainActivity.this); }
-        @Override public String updateName() { return Updater.stagedName(MainActivity.this); }
-        @Override public void checkForUpdates(Consumer<String> done) {
-            new Thread(() -> {
-                String s = Updater.check(getApplicationContext(), true);
-                runOnUiThread(() -> done.accept(s));
-            }, "update-check").start();
+        @Override public String versionName() {
+            try { String n = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; return n == null ? "" : n; }
+            catch (Exception e) { return ""; }
         }
-        @Override public void onUpdateReady(Runnable r) { myReady = r; Updater.onReady = r; }
-        @Override public void installUpdate(Consumer<String> progress) {
-            if (!getPackageManager().canRequestPackageInstalls()) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                progress.accept("Önce Kolay için “Bu kaynaktan yüklemeye izin ver”i aç, sonra geri dönüp tekrar dokun.");
-                return;
-            }
-            progress.accept("Kuruluyor… Uygulama birazdan kapanır; çıkan “Kolay güncellendi” bildirimine dokununca yeniden açılır.");
-            new Thread(() -> {
-                try { Updater.install(getApplicationContext(), false); }
-                catch (Exception e) {
-                    String m = "Güncelleme kurulamadı: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-                    runOnUiThread(() -> progress.accept(m));
-                }
-            }, "update-install").start();
-        }
-        @Override public boolean autoUpdate() { return Updater.auto(MainActivity.this); }
-        @Override public void setAutoUpdate(boolean on) { Updater.setAuto(MainActivity.this, on); }
-        @Override public boolean updateWifiOnly() { return Updater.wifiOnly(MainActivity.this); }
-        @Override public void setUpdateWifiOnly(boolean on) { Updater.setWifiOnly(MainActivity.this, on); }
         @Override public String releasesUrl() { return Config.RELEASES_PAGE; }
         @Override public double[] prayerLocation() { return Prayer.location(MainActivity.this); }
         @Override public void prayerSetLocation(double lat, double lon) { Prayer.setLocation(MainActivity.this, lat, lon); }
@@ -131,20 +120,9 @@ public class MainActivity extends Activity {
 
     // ---- lifecycle forwarding ------------------------------------------------------------------
 
-    @Override protected void onStart() {
-        super.onStart();
-        if (!(this instanceof YoutubePopup || this instanceof SaveShare)) Updater.checkOnLaunchAsync(this);
-    }
+    @Override protected void onResume() { super.onResume(); ui.onResume(); }
 
-    @Override protected void onResume() { super.onResume(); foreground = true; ui.onResume(); }
-
-    @Override protected void onPause() { foreground = false; ui.onPause(); super.onPause(); }
-
-    /** Left the app with a downloaded update: install it shortly, unless the user comes back first (see UpdateJob). */
-    @Override protected void onStop() {
-        super.onStop();
-        if (!isChangingConfigurations() && Updater.auto(this) && Updater.ready(this)) UpdateJob.scheduleInstall(this, UpdateJob.INSTALL_DELAY_MS);
-    }
+    @Override protected void onPause() { ui.onPause(); super.onPause(); }
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);
@@ -159,7 +137,6 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { if (!ui.onBackPressed()) super.onBackPressed(); }
 
     @Override protected void onDestroy() {
-        if (Updater.onReady == myReady) Updater.onReady = null;
         ui.onDestroy();
         super.onDestroy();
     }

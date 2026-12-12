@@ -43,9 +43,9 @@ Cihazda kontrol listesi (sürüm öncesi):
 ## Sorun giderme
 | Belirti | Neden / çözüm |
 |---|---|
-| Güncelleme "imza doğrulanamadı" | Release'i farklı anahtarla imzaladın ya da `Config.UPDATE_PUBLIC_KEYS` eski. Anahtarları karşılaştır. |
-| "APK imzası bu uygulamayla aynı değil" | Release farklı keystore ile imzalanmış (ör. Secret eksik → debug). CI keystore Secret'larını kontrol et. |
-| Yeni sürüm gelmiyor | 6 saat bekleme: Ayarlar'dan zorla denetle. `latest` Release'in `manifest.json`'u var mı bak. |
+| `release.sh`: "signing key does not match tools/update_public_key.b64" | Release'i farklı anahtarla imzalıyorsun (Secret `UPDATE_KEY_PEM` yanlış); Kolay Hub bu sürümü reddederdi. Anahtarları karşılaştır. |
+| Kolay Hub güncellemeyi reddediyor (imza sertifikası) | Release farklı keystore ile imzalanmış (ör. Secret eksik → debug). CI keystore Secret'larını kontrol et. |
+| Yeni sürüm gelmiyor | Kolay Hub'da denetle. `latest` Release'in `manifest.json`'u var mı bak. |
 | Kabuk ≤ 1.013 cihaz güncellenmiyor | Ayarlar → “Kabuğu indir ve yükle” (manifestte `api: 5` + `shell*` alanları olmalı). |
 | `Gradle verification` hatası | Bağımlılık değişti: `./gradlew --write-verification-metadata sha256 :app:assembleRelease`, farkı incele. |
 | Derleme `Unable to locate a Java Runtime` | `JAVA_HOME` JDK 17'ye işaret etmeli. |
