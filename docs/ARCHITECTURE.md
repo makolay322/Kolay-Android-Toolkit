@@ -3,14 +3,13 @@
 ## Tek APK
 Kolay tek bir APK'dır (`app.kolay`, Gradle modülü `app/`). 1.014'e kadar küçük bir "kabuk" APK'sı arayüzü ayrı bir modül APK'sından
 `DexClassLoader` ile yüklüyordu; ancak ikon, izin, widget gibi değişiklikler zaten kabuk güncellemesi gerektirdiği için bu düzen kaldırıldı.
-Uygulama artık kendini günceller: Android 12+ bir uygulamanın kendi güncellemesini genellikle onaysız kurmasına izin verir
-([güncelleme protokolü](UPDATE_PROTOCOL.md)).
+2026.12.01'den beri uygulama kendini güncellemez; güncellemeleri ayrı **Kolay Hub** uygulaması kurar ([güncelleme protokolü](UPDATE_PROTOCOL.md)).
 
 ## Paketler
 
 | Paket | İçerik |
 |---|---|
-| `app.kolay.shell` | Platform: `MainActivity`, `Host` (iç arayüz), `Updater` + `UpdateJob` + `InstallResultReceiver` (kendi kendini güncelleme), `SecretStore`, `Verify`, `Config`; namaz motoru (`PrayerCalc`, `Prayer`, `PrayerWidget`, `PrayerReceiver`), `QrTileService`, `TessData` (OCR dil verisi indirme/doğrulama). Tesseract `.so`, ZXing; dil verisi APK'da yok (1.029'dan beri indirilir). |
+| `app.kolay.shell` | Platform: `MainActivity`, `Host` (iç arayüz), `SecretStore`, `Verify`, `Config`, `Download` (GitHub'dan HTTPS indirme); namaz motoru (`PrayerCalc`, `Prayer`, `PrayerWidget`, `PrayerReceiver`), `QrTileService`, `TessData` (OCR dil verisi indirme/doğrulama). Tesseract `.so`, ZXing; dil verisi APK'da yok (1.029'dan beri indirilir). |
 | `app.kolay.app` | Arayüz ve araçlar: `Entry`, `ui/*` (tasarım sistemi), `screens/*`, `tools/*`. |
 
 `app.kolay.shell` adı tarihseldir ve **değiştirilmez**: manifestteki bileşen adları (başlatıcı etkinliği, widget, hızlı ayar kutucuğu,
@@ -26,11 +25,10 @@ Her güncelleme APK'nın tamamını indirir, bu yüzden indirme boyutu öncelikl
 ## Açılış akışı (`MainActivity.onCreate`)
 ```
 onCreate
- ├─ Updater.cleanupLegacy()   eski düzenin artıkları (files/payloads, "registry" tercihleri) bir kez silinir
+ ├─ cleanupLegacy()           eski düzenin ve eski güncelleyicinin artıkları silinir (files/payloads, "registry"; files/update, "updates", iş 4711/4712, bildirim kanalları)
  ├─ ensureTessdata()          files/tessdata/ hazırlanır; yalnızca yarım kalmış eski indirmeler silinir (yüklü veriye dokunulmaz)
  ├─ new Entry().onCreate(host) arayüz: tema, gezinme, ana sayfa; QR kutucuğu / paylaşım hedefi eylemleri
- ├─ UpdateJob.schedule()      "Otomatik güncelleme" açıksa 6 saatte bir arka plan denetimi + indirme (varsayılan yalnızca Wi-Fi, pil düşükken değil) ve uygulama kullanılmıyorken kurulum (Busy: Dosyalar işi/Samba akışı/tarama sürerken ertelenir; yeniden başlatmada kalıcı)
- └─ Updater.checkAsync()      en çok 6 saatte bir; yeni sürüm indirilirse ana sayfada "Yeni sürüm hazır" bandı
+ └─ PrayerWidget.updateAll()  namaz widget'ı yeniden çizilir (arka planda)
 ```
 Etkinlik ömür döngüsünü (`onResume/onPause/izin sonucu/geri tuşu/onDestroy`) `Entry`'ye iletir; `Entry` en üstteki ekrana dağıtır.
 Otomatik geri dönüş (kötü sürümü kara listeye alma) eski düzenle birlikte kalktı: düzeltme her zaman daha yüksek sürümle ileriye doğrudur.
@@ -84,14 +82,14 @@ Bulut isteği başarısız olursa maskeli ham OCR gösterilir (uyarı notuyla).
 Not: `LabelOcr` `deu` ister (yoksa çekimden önce `TessScreen` açılır), `tur` yüklüyse `deu+tur` okur; yalnızca `deu` ile Türkçe özel harfler (ş ğ ı) yanlış okunabilir, istem bunu bağlamdan düzeltmesini ister.
 
 ## OCR dil verisi (`TessData`, `doc/TessScreen`)
-- APK yalnızca Tesseract motorunu taşır; `deu`, `tur`, `eng` (`tessdata_fast`) ilk kullanımda `files/tessdata/` altına indirilir. Kaynak `raw.githubusercontent.com/tesseract-ocr/tessdata_fast/<commit>/` — commit SHA'sı, her dosyanın boyutu ve SHA-256'sı `TessData`'da sabittir. İndirme `Updater.download` ile (yalnızca HTTPS, yönlendirme sonrası `Config.trustedHost`, boyut sınırı, iptal) geçici adla yapılır; özet tutarsa atomik olarak yerine taşınır.
+- APK yalnızca Tesseract motorunu taşır; `deu`, `tur`, `eng` (`tessdata_fast`) ilk kullanımda `files/tessdata/` altına indirilir. Kaynak `raw.githubusercontent.com/tesseract-ocr/tessdata_fast/<commit>/` — commit SHA'sı, her dosyanın boyutu ve SHA-256'sı `TessData`'da sabittir. İndirme `Download.download` ile (yalnızca HTTPS, yönlendirme sonrası `Config.trustedHost`, boyut sınırı, iptal) geçici adla yapılır; özet tutarsa atomik olarak yerine taşınır.
 - 1.028'e kadar APK'dan kopyalanan `deu.traineddata` aynı dosyadır, olduğu yerde kalır ve "yüklü" sayılır. Açılışta yalnızca bir saatten eski `*.download` artıkları silinir.
 - `TessScreen`: dil başına durum (yüklü/boyut), ilerlemeli indirme, iki dokunuşla silme. `required` verilirse eksikler tamamlanınca “Devam” çıkar ve çağıranın işi sürer. Ekrandan çıkmak indirmeyi iptal eder.
 - `Host.tessInstalled / tessDownload / tessDelete …` arayüzden platforma tek yoldur.
 
 ## Eski Office eklentisi (`OfficePlugin`, `viewer/LegacyOffice`)
 - `.doc/.xls/.ppt` okuyucusu APK'da yok: Apache POI 4.1.2 (HWPF/HSSF/HSLF, R8 ile küçültülmüş) + uyarlayıcı `app.kolay.office.PoiProvider` tek bir `.dex` (~1,5 MB) olarak `tools/office-plugin/build.sh` ile üretilir (kaynak + kurallar depoda, dex değil) ve bu deponun sabit `office-plugin-1` ön-sürümünde durur.
-- Görüntüleyici eski biçimli dosyada eklenti yoksa boyutu yazan “İndir” ekranı gösterir; `Host.officePluginDownload` (`Updater.download`: HTTPS, `Config.trustedHost`, boyut sınırı, iptal) → SHA-256 → `setReadOnly` → `files/plugins/office-plugin-1.dex`. Yüklemede `Host.officePluginDex` dosyayı belleğe okuyup özeti yeniden denetler; `LegacyOffice.load` bu baytları `InMemoryDexClassLoader` ile (ebeveyn = uygulamanın sınıf yükleyicisi, böylece `LegacyOffice.Provider` ortak) yükler ve sağlayıcıyı kurar. Tembel: yalnızca eski biçimli dosya açılınca.
+- Görüntüleyici eski biçimli dosyada eklenti yoksa boyutu yazan “İndir” ekranı gösterir; `Host.officePluginDownload` (`Download.download`: HTTPS, `Config.trustedHost`, boyut sınırı, iptal) → SHA-256 → `setReadOnly` → `files/plugins/office-plugin-1.dex`. Yüklemede `Host.officePluginDex` dosyayı belleğe okuyup özeti yeniden denetler; `LegacyOffice.load` bu baytları `InMemoryDexClassLoader` ile (ebeveyn = uygulamanın sınıf yükleyicisi, böylece `LegacyOffice.Provider` ortak) yükler ve sağlayıcıyı kurar. Tembel: yalnızca eski biçimli dosya açılınca.
 - Eklenti uygulamanın sınıflarına karşı derlenir: `LegacyOffice` belgesindeki üyeler (Provider/Result, `Docx.Para/Run/Table`, `Sheet(String)/put/widths`) eklentinin ABI'sidir; değişirse eklenti yeniden derlenip yeni etiketle yayınlanmalı. Android'de `java.awt` yok: POI'nin şekil ağacı (`getShapes`) kullanılmaz, bu yüzden .ppt tablolarının metni çıkmaz. Masaüstü duman testi `java --limit-modules java.base,java.logging,java.xml` ile (awt'siz) yapılır.
 - Ayarlar → Eklentiler (yalnızca yüklüyse) → *Eski Office eklentisini sil*.
 

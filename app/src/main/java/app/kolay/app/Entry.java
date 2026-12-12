@@ -139,7 +139,6 @@ public final class Entry {
     }
 
     public void onDestroy() {
-        c.host.onUpdateReady(null);
         c.nav.destroyAll();
         c.io.shutdownNow();
     }

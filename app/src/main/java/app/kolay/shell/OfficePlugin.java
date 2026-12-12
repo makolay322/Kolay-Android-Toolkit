@@ -13,7 +13,7 @@ import java.util.function.LongConsumer;
 
 /**
  * The old-Office plugin (.doc/.xls/.ppt reader: Apache POI + an adapter, one dex file built by tools/office-plugin/build.sh),
- * downloaded on demand into files/plugins/. The only code Kolay ever downloads besides its own signed update.
+ * downloaded on demand into files/plugins/. The only code Kolay ever downloads.
  *
  * Source: the asset of the fixed GitHub prerelease {@link #TAG}, over HTTPS from GitHub only ({@link Config#trustedHost}).
  * Its exact size and SHA-256 are compiled in: the download is moved into place (read-only) only after both match, and the
@@ -42,7 +42,7 @@ final class OfficePlugin {
         File tmp = new File(d, "office." + System.nanoTime() + ".download");
         try {
             if (!d.isDirectory() && !d.mkdirs()) throw new IOException("klasör oluşturulamadı");
-            Updater.download(URL, tmp, SIZE, progress, cancelled);
+            Download.download(URL, tmp, SIZE, progress, cancelled);
             if (!Verify.sha256(tmp).equals(SHA256)) throw new SecurityException("özet (SHA-256) uyuşmuyor");
             if (!tmp.setReadOnly()) throw new IOException("dosya salt okunur yapılamadı");
             File f = file(c);

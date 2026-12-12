@@ -27,8 +27,8 @@ public final class HomeScreen extends Screen {
 
     private final List<View> entrance = new ArrayList<>();
     private FrameLayout hero;
-    private LinearLayout heroCol, banner;
-    private TextView greet, date, wxNow, wxCond, bannerText;
+    private LinearLayout heroCol;
+    private TextView greet, date, wxNow, wxCond;
     private LinearLayout wxSide, wxHours;
     private View wxStrip;
     private boolean wxLoading;
@@ -207,17 +207,6 @@ public final class HomeScreen extends Screen {
         wxStrip = hs;
         heroCol.addView(hs, Ui.lp(-1, -2, 0, c.dp(16), 0, 0));
 
-        // "New version" notice (only when a downloaded update waits)
-        banner = glassChip(Icon.Kind.REFRESH);
-        bannerText = (TextView) banner.getChildAt(1);
-        bannerText.setText("Yeni sürüm hazır — dokun, kurulsun");
-        banner.setOnClickListener(v -> {
-            Ui.haptic(v, HapticFeedbackConstants.CONFIRM);
-            c.host.installUpdate(msg -> bannerText.setText(msg));
-        });
-        banner.setVisibility(View.GONE);
-        heroCol.addView(banner, Ui.lp(-2, -2, 0, c.dp(10), 0, 0));
-        banner.setMinimumHeight(c.dp(40));
         refreshGreeting();
         return hero;
     }
@@ -242,22 +231,6 @@ public final class HomeScreen extends Screen {
         Ui.press(f);
         f.setLayoutParams(new LinearLayout.LayoutParams(c.dp(48), c.dp(48)));
         return f;
-    }
-
-    /** Pill on the hero: icon + one line of text, translucent white. Child 1 is the text. */
-    private LinearLayout glassChip(Icon.Kind k) {
-        LinearLayout chip = new LinearLayout(c.a);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(c.dp(14), c.dp(8), c.dp(16), c.dp(8));
-        chip.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF),
-            Ui.rounded(c, 0x2EFFFFFF, 20), Ui.rounded(c, 0xFFFFFFFF, 20)));
-        chip.addView(Ui.icon(c, k, c.p.onHero, 18), new LinearLayout.LayoutParams(c.dp(18), c.dp(18)));
-        TextView t = Ui.text(c, "", 14, c.p.onHero, 600);
-        t.setMaxLines(2); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        chip.addView(t, Ui.lp(-2, -2, c.dp(10), 0, 0, 0));
-        chip.setClickable(true);
-        Ui.press(chip);
-        return chip;
     }
 
     private static int withAlpha(int color, int alpha) { return (color & 0x00FFFFFF) | (alpha << 24); }
@@ -377,20 +350,9 @@ public final class HomeScreen extends Screen {
 
     @Override public void onShown() {
         Ui.stagger(entrance, 0);
-        c.host.onUpdateReady(this::showBanner);
-        if (c.host.updateReady()) showBanner();
     }
 
-    @Override public void onResume() { if (c.host.updateReady()) showBanner(); refreshGreeting(); showWeather(); }
+    @Override public void onResume() { refreshGreeting(); showWeather(); }
 
     @Override public void onReturn() { refreshGreeting(); showWeather(); }
-
-    private void showBanner() {
-        if (banner == null) return;
-        String n = c.host.updateName();
-        bannerText.setText("Yeni sürüm hazır" + (n.isEmpty() ? "" : " (" + n + ")") + " — dokun, kurulsun");
-        if (banner.getVisibility() == View.VISIBLE) return;
-        banner.setVisibility(View.VISIBLE);
-        Ui.appear(banner, 0);
-    }
 }

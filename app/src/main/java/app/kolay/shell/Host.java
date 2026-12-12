@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
-import java.util.function.Consumer;
 
 /**
  * What the platform layer ({@code app.kolay.shell}: activity, updater, key store, prayer engine) offers the UI and the tools
@@ -54,33 +53,9 @@ public interface Host {
     /** @return false when the file could not be removed (e.g. it is being downloaded). */
     boolean officePluginDelete();
 
-    /** Installed version name, e.g. "1.014". */
+    /** Installed version name, e.g. "2026.12.01". Updates come from the separate Kolay Hub app, not from Kolay itself. */
     String versionName();
 
-    // ---- self-update ----
-
-    /** Human-readable result of the last update check. */
-    String updateStatus();
-    /** True when a newer, verified Kolay.apk has been downloaded and waits for {@link #installUpdate}. */
-    boolean updateReady();
-    /** Version name of that downloaded update ("" when none). */
-    String updateName();
-    /** Runs a check (and download) in the background; {@code done} receives the status text on the main thread. */
-    void checkForUpdates(Consumer<String> done);
-    /** {@code r} runs on the main thread whenever an update has been downloaded. Replaces any earlier listener; null clears. */
-    void onUpdateReady(Runnable r);
-    /**
-     * Hands the downloaded update to Android's installer. The first time Android may ask to confirm; afterwards
-     * (Android 12+) Kolay usually updates itself without a prompt. Installing closes the app. {@code progress} gets short
-     * status texts on the main thread; it may first send the user to the "install unknown apps" setting.
-     */
-    void installUpdate(Consumer<String> progress);
-    /** "Otomatik güncelleme" (default on): download and install by itself while the app is not in use. */
-    boolean autoUpdate();
-    void setAutoUpdate(boolean on);
-    /** Automatic downloads only on Wi-Fi / unmetered networks (default on). */
-    boolean updateWifiOnly();
-    void setUpdateWifiOnly(boolean on);
     String releasesUrl();
 
     // ---- prayer times (engine, widget and alarms live in app.kolay.shell so they work while the UI is closed) ----

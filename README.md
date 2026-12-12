@@ -46,7 +46,7 @@ Adding a new tool: [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md).
 
 1. Download and install **`Kolay.apk`** (`arm64-v8a`, launcher name: **Android Toolkit**) from [Releases](https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest).
 2. Open the app → **Settings** → optionally enter a *Gemini API key* (used only for OCR polishing, summaries, and halal evaluation) or your own *Desk* address/password → **Save**.
-3. The app checks for a new version on every launch (every 5 min) and every 6 hours in the background; verified updates install silently when the app is not on screen.
+3. Updates come through the separate **Kolay Hub** app, which verifies each release (SHA-256, ECDSA signature, package, version, signing certificate) before installing. Since 2026.12.01 the app no longer updates itself; versions are named `YYYY.MM.NN`.
 
 > [!NOTE]
 > Installations at **1.026 or older** cannot self-update because the repository name changed; install the latest release manually once—your settings and keys are preserved.

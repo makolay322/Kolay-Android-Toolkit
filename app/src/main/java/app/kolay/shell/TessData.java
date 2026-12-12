@@ -72,7 +72,7 @@ final class TessData {
         File tmp = new File(d, lang + "." + System.nanoTime() + ".download");
         try {
             if (!d.isDirectory() && !d.mkdirs()) throw new IOException("klasör oluşturulamadı");
-            Updater.download(BASE + lang + ".traineddata", tmp, SIZES[i], progress, cancelled);
+            Download.download(BASE + lang + ".traineddata", tmp, SIZES[i], progress, cancelled);
             if (!Verify.sha256(tmp).equals(SHA256[i])) throw new SecurityException("özet (SHA-256) uyuşmuyor");
             if (!tmp.renameTo(file(c, lang))) throw new IOException("dosya yerleştirilemedi");
         } finally {
