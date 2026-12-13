@@ -1,5 +1,8 @@
 <p align="center"><img src="docs/assets/banner.svg" alt="Kolay Android Toolkit" width="100%"></p>
 
+> **This project is retired and archived.** Its features now live in focused apps, installed and updated through [Kolay Hub](https://github.com/makolay322/kolay-apps): **Kolay Scan** (documents, OCR, PDF), **Kolay Dosyalar** (files, Samba, media), **Kolay Prayer** (prayer times, Qibla, halal check, Friday message), **Kolay QR**, **Kolay Haber** and more. See the [app catalog](https://github.com/makolay322/makolay322). Existing releases stay available; no further updates will be published.
+
+
 <p align="center">
   <a href="https://github.com/makolay322/Kolay-Android-Toolkit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/makolay322/Kolay-Android-Toolkit?label=latest%20release&color=1596B0"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
