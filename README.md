@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **This project is retired and archived.** No further releases will be published from this repository.
-> Its tools now live in focused, maintained apps inside **[makolay322/kolay-apps](https://github.com/makolay322/kolay-apps)**, installed and updated through **[Kolay Hub](https://github.com/makolay322/kolay-apps/releases/download/hub-latest/Kolay-Hub.apk)**. See the full **[Kolay Projects catalog](https://github.com/makolay322/makolay322)**.
+> Its tools now live in focused, maintained apps inside **[makolay322/kolay-apps](https://github.com/makolay322/kolay-apps)**, downloaded from their GitHub Releases and self-updating. See the full **[Kolay Projects catalog](https://github.com/makolay322/makolay322)**.
 
 # Kolay Android Toolkit *(Retired)*
 
@@ -13,13 +13,12 @@ Kolay Android Toolkit was an all-in-one personal Android utility APK (Android 10
 | Former Toolkit Tool | Current App | Module & Guide |
 |---|---|---|
 | Documents, OCR, PDF editor/reader, Wi-Fi scanner (eSCL) | **Kolay Scan** | [kolay-apps/apps/scan](https://github.com/makolay322/kolay-apps/tree/main/apps/scan) |
-| Local files, Samba (SMB 2/3), ZIP archives, media player | **Kolay Dosyalar** | [kolay-apps/apps/dosyalar](https://github.com/makolay322/kolay-apps/tree/main/apps/dosyalar) |
+| Local files, Samba (SMB 2/3), ZIP archives, media player | **Kolay Files** | [kolay-apps/apps/dosyalar](https://github.com/makolay322/kolay-apps/tree/main/apps/dosyalar) |
 | Prayer times, Qibla, halal ingredient check, Friday cards | **Kolay Prayer** | [kolay-apps/apps/prayer](https://github.com/makolay322/kolay-apps/tree/main/apps/prayer) |
 | QR scanner, generator, Quick Settings tile | **Kolay QR** | [kolay-apps/apps/qr](https://github.com/makolay322/kolay-apps/tree/main/apps/qr) |
-| RSS / Atom news reading | **Kolay Haber** | [kolay-apps/apps/haber](https://github.com/makolay322/kolay-apps/tree/main/apps/haber) |
-| Signed APK installation & updates | **Kolay Hub** | [kolay-apps/apps/hub](https://github.com/makolay322/kolay-apps/tree/main/apps/hub) |
+| RSS / Atom news reading | **Kolay News** | [kolay-apps/apps/haber](https://github.com/makolay322/kolay-apps/tree/main/apps/haber) |
 
-To migrate, install **[Kolay Hub](https://github.com/makolay322/kolay-apps/releases/download/hub-latest/Kolay-Hub.apk)** and install only the apps you use.
+To migrate, download only the apps you use from the [app table](https://github.com/makolay322/kolay-apps#apps).
 
 ## Historical Reference
 
